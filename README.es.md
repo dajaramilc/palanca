@@ -4,6 +4,7 @@
 
 App web instalable de calistenia, gimnasio y nutrición, en español, pensada para iPhone.
 
+[![Pruebas](https://github.com/dajaramilc/palanca/actions/workflows/pruebas.yml/badge.svg)](https://github.com/dajaramilc/palanca/actions/workflows/pruebas.yml)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 ![PWA instalable](https://img.shields.io/badge/PWA-instalable-5a4fcf.svg)
 ![Sin framework ni compilación](https://img.shields.io/badge/framework-ninguno-555.svg)

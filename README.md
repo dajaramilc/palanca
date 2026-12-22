@@ -4,6 +4,7 @@ English · [Español](README.es.md)
 
 An installable calisthenics, gym and nutrition web app, in Spanish, designed for iPhone.
 
+[![Tests](https://github.com/dajaramilc/palanca/actions/workflows/pruebas.yml/badge.svg)](https://github.com/dajaramilc/palanca/actions/workflows/pruebas.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Installable PWA](https://img.shields.io/badge/PWA-installable-5a4fcf.svg)
 ![No framework, no build step](https://img.shields.io/badge/framework-none-555.svg)
