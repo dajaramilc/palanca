@@ -1,0 +1,42 @@
+{
+  "name": "palanca",
+  "version": "2.0.0",
+  "description": "Installable calisthenics and gym web app for iPhone, in Spanish, with a training plan, on-device body scan and a RAG coach on the Gemini API.",
+  "keywords": [
+    "calisthenics",
+    "workout",
+    "gym",
+    "pwa",
+    "fitness-tracker",
+    "cloudflare-workers",
+    "gemini-api",
+    "rag",
+    "nutrition",
+    "calorie-tracker",
+    "mediapipe",
+    "spanish"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dajaramilc/palanca.git"
+  },
+  "homepage": "https://dajaramilc.github.io/palanca/",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "indexar": "node scripts/indexar.mjs",
+    "indexar:alimentos": "node scripts/indexar-alimentos.mjs",
+    "cache": "node scripts/cache.mjs",
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "playwright-core": "^1.65.2",
+    "wrangler": "^4.177.0"
+  }
+}

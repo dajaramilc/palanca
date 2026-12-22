@@ -1,0 +1,114 @@
+/* Entreno. La barra usa el ancho de la pantalla para dejar 44 px por disco. */
+.pagina:has(#cara) { padding-top: calc(var(--arriba) + 10px); gap: 10px; }
+#pie:has(.pie-entreno) { position: fixed; z-index: 4; inset: auto max(14px, calc(50% - 286px)) calc(var(--abajo) + 16px); }
+#pie:has(.pie-entreno)::before { content: ''; position: absolute; inset: -8px -14px calc(-16px - var(--abajo)); background: color-mix(in srgb, var(--concreto) 72%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 24px 24px 0 0; }
+.pie-entreno { min-height: 64px; font-size: 21px; }
+.reloj-entreno { display: grid; grid-template-columns: 1fr auto 1fr; padding-inline: 2px; }
+.reloj-entreno .enlace { justify-self: end; }
+.reloj-entreno time { font-size: 30px; font-weight: 800; font-stretch: 86%; }
+.reloj-entreno .enlace { padding-inline: 10px; }
+.cargada { position: relative; margin: 0 -14px; overflow-x: auto; scrollbar-width: none; }
+.cargada > div { display: flex; width: max-content; min-width: 100%; justify-content: center; position: relative; }
+.cargada > div::before, .barra-pesos::before { content: ''; height: 12px; position: absolute; left: 0; right: 0; top: calc(50% - 6px); background: var(--concreto); box-shadow: inset 0 2px 1px var(--magnesia), inset 0 -4px 3px var(--linea), 0 2px 2px var(--linea), 0 0 0 1px var(--linea); border-radius: 3px; }
+.cargada button { width: 44px; height: 58px; display: grid; place-items: center; position: relative; }
+.cargada i, .barra-pesos i { display: block; width: 22px; height: 40px; border-radius: 7px; overflow: hidden; position: relative; background: var(--magnesia); box-shadow: inset -5px 0 2px var(--linea), inset 0 -4px 3px var(--linea), 0 0 0 1px var(--linea), 2px 3px 3px var(--linea); transition: transform .45s var(--llega); }
+.cargada i::before { content: ''; display: block; height: 100%; background: var(--morado); transform: scaleY(var(--v)); transform-origin: bottom; transition: transform .5s var(--llega); box-shadow: inset -5px 0 var(--morado-texto); }
+.cargada .unido-der i { width: 33px; margin-left: 11px; }
+.cargada .unido-izq i { width: 33px; margin-right: 11px; }
+.cargada .unido-der.unido-izq i { width: 44px; margin: 0; }
+.cargada [aria-current] i { outline: 3px solid var(--menta); transform: scaleY(1.18); z-index: 1; }
+#cara { padding: 16px; touch-action: pan-y pinch-zoom; }
+#cara, .lista-series, .orden-entreno, .balance-entreno, .marca-fin, .ajustes-entreno { overflow-wrap: anywhere; }
+#cara h1, .titulo-fin h1 { font-size: clamp(29px, 8.5vw, 38px); }
+#cara .item { padding-block: 5px; }
+#cara [aria-pressed=true].item { color: var(--menta-texto); }
+#cara [aria-pressed=true].item .icono { background: var(--menta); color: var(--tinta); border-radius: 50%; padding: 2px; }
+.titulo-serie { display: grid; grid-template-columns: 30% minmax(0, 1fr); align-items: center; gap: 14px; }
+.titulo-serie .escenario { height: auto; aspect-ratio: 1; }
+.titulo-serie .monigote { width: 100%; height: auto; }
+.titulo-serie p { color: var(--menta-texto); margin-top: 6px; }
+.cifra-entreno { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px; align-items: center; }
+.cifra-entreno .redondo { width: clamp(54px, 16vw, 72px); height: auto; aspect-ratio: 1; color: var(--morado-texto); }
+.cifra-entreno .icono { width: 34px; height: 34px; }
+.cifra-entreno label { text-align: center; font-weight: 650; min-width: 0; }
+.cifra-entreno input { display: block; width: 100%; min-width: 0; text-align: center; padding: 0; background: none; border: 0; font-size: clamp(90px, 27vw, 126px); font-weight: 850; line-height: 1.04; font-stretch: 73%; color: var(--morado-texto); }
+.cifra-entreno.kg input, .cifra-entreno input[data-digitos="3"] { font-size: min(18vw, 80px); color: var(--tinta); }
+.cifra-entreno input:is([data-digitos="4"], [data-digitos="5"]) { font-size: min(14vw, 62px); }
+.cifra-entreno input:is([data-digitos="6"], [data-digitos="7"]) { font-size: min(10.5vw, 46px); }
+.cifra-entreno.kg, .anterior, .esfuerzo { border-top: 1px solid var(--linea); padding-top: 12px; }
+#cara > .enlace { display: flex; margin: 6px auto 0; }
+.estado-serie { display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 15px; color: var(--tenue); }
+.estado-serie .icono { width: 19px; }
+.estado-serie.hecha { color: var(--menta-texto); }
+.lista-series [aria-current] .estado-serie { color: var(--morado-texto); }
+.cierre-series b { color: var(--morado-texto); font-size: 80px; line-height: 1; }
+.barra-pesos { display: flex; position: relative; padding: 0 8px; min-height: 100px; align-items: center; justify-content: center; }
+.barra-pesos span { width: 32%; flex: none; }
+.barra-pesos i { height: calc(26px + var(--d) * 2.8px); width: calc(9px + var(--d) * .5px); background: var(--morado); border-radius: 5px; }
+.barra-pesos i:nth-child(even) { background: var(--r2); }
+.orden-entreno li { padding-bottom: 10px; }
+.orden-entreno .redondo:disabled, #circuito :disabled { opacity: .45; }
+.orden-entreno .redondo:last-child, [data-f=corregirSerie] [role=alert] { color: var(--rojo); }
+.ajustes-entreno [data-a=deshacerQuitar] { position: sticky; bottom: 4px; z-index: 1; }
+.orden-entreno .enlace { font-size: 16px; }
+.tipo-serie input { flex: none; width: 22px; height: 22px; }
+
+/* La cara con el tiempo se queda de frente mientras gira el canto. */
+.esfera { width: min(100%, 32dvh, 290px); aspect-ratio: 1; margin: 12px auto 0; position: relative; display: grid; place-content: center; text-align: center; line-height: 1.1; font-weight: 600; border-radius: 50%; color: var(--tinta); background: var(--magnesia); box-shadow: inset 0 0 0 12px var(--concreto), inset 0 0 0 15px var(--linea), 0 5px var(--r1), 0 9px var(--r2), 0 12px var(--morado-texto), 0 17px 16px -6px var(--linea); container-type: inline-size; }
+.esfera svg { position: absolute; inset: 0; width: 100%; transform: rotate(-90deg); }
+.esfera circle { stroke: var(--morado); stroke-width: 6; fill: none; stroke-linecap: round; stroke-dasharray: 1; }
+.esfera b { font-size: 39cqi; line-height: 1; font-weight: 850; font-stretch: 70%; }
+.esfera b[data-largo] { font-size: 29cqi; }
+.esfera span { font-size: clamp(13px, 7cqi, 19px); }
+.esfera.reposo { background: var(--r4); color: var(--magnesia); box-shadow: inset 0 0 0 12px var(--morado-texto), inset 0 0 0 15px var(--r2), 0 5px var(--morado-texto), 0 10px var(--r4), 0 18px 18px -4px var(--linea); }
+.reposo circle, .descanso .esfera circle { stroke: var(--menta); }
+.crono { margin-bottom: 18px; }
+.crono span { font-size: clamp(13px, 6.3cqi, 18px); }
+.ajuste-pausa { display: flex; justify-content: center; gap: 24px; margin-top: 25px; }
+.ajuste-pausa button { min-width: 90px; font-size: 22px; }
+#cara.morada .ficha:not([aria-pressed=true]) { background: var(--magnesia); color: var(--tinta); }
+.esfuerzo legend { font-size: 19px; padding: 0 8px; }
+.esfuerzo .opciones { justify-content: center; gap: 6px; }
+.esfuerzo .ficha { font-size: 15px; padding-inline: 8px; min-width: 44px; flex: auto; }
+#circuito { margin-top: 6dvh; }
+#circuito h2 { font-size: 34px; }
+#circuito.descanso { background: var(--menta); }
+#circuito .esfera { width: min(100%, 38dvh, 340px); margin-block: 20px 32px; }
+#circuito .esfera b { font-size: 28cqi; }
+#circuito .esfera b[data-largo] { font-size: 19cqi; }
+#circuito .redondo { color: var(--tinta); }
+#circuito.fin circle { stroke: var(--menta); stroke-dashoffset: 0 !important; }
+#circuito .esfera svg { transition: transform .25s linear; }
+#circuito .tubo { height: 10px; }
+.titulo-fin [data-armado] { font-size: 15px; font-weight: 650; color: var(--rojo); }
+
+/* El hueco del resumen deja visible el disco central de la escena. */
+.balance-entreno { margin-top: max(215px, calc(34vh + 40px - var(--arriba))); text-align: center; padding: 18px 12px; }
+.balance-entreno dl { display: flex; justify-content: space-around; gap: 6px; }
+.balance-entreno dl div { display: flex; flex-direction: column-reverse; justify-content: start; }
+.balance-entreno dt { color: var(--tenue); font-size: 15px; font-weight: 600; }
+.balance-entreno dd { color: var(--morado-texto); font-size: min(11vw, 56px); font-stretch: 72%; font-weight: 850; line-height: 1.1; }
+.marca-fin b { display: block; font-size: 24px; font-stretch: 90%; }
+.escalon-fin .monigote { width: 30%; height: auto; }
+.escalon-fin div { margin-top: 0; flex: 1; }
+.vuelta-rango .insignia:last-child, .vuelta-rango [hidden] { display: none; }
+#mapa-fin { width: min(55%, 175px); margin-inline: auto; }
+@media (max-width: 360px) {
+  #cara, .lista-series { padding: 14px; }
+  .cifra-entreno label, .balance-entreno dt { font-size: 14px; }
+  .lista-series .item { gap: 7px; }
+  .esfuerzo .ficha { font-size: 14px; font-stretch: 80%; padding-inline: 3px; }
+  .esfuerzo .opciones { gap: 3px; }
+  .esfuerzo legend { font-size: 17px; padding: 0 4px; }
+  .esfera.reposo { width: min(27dvh, 215px); }
+  #cara:not(.morada) .lista .item { min-height: 60px; padding-block: 3px; }
+  #cara .lista .monigote { width: 48px; height: 48px; }
+  #cara .lista .chico { margin-top: 0; }
+  .pie-entreno { font-size: 19px; }
+}
+@media (max-height: 740px) {
+  #circuito { margin-top: 0; }
+  #circuito .esfera { width: min(100%, 32dvh); }
+  #cara.morada { padding-block: 12px; }
+  .esfera.reposo { width: min(100%, max(150px, calc(100dvh - 520px - var(--arriba) - var(--abajo)))); }
+}

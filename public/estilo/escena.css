@@ -1,0 +1,57 @@
+/* La escena: una barra cargada, en 3D y sin imágenes. Cada pantalla mueve la cámara y el disco rueda por la barra.
+   Cada capa lleva su propia transformación completa y se pinta en el orden del HTML, de atrás hacia delante. */
+@property --m { syntax: '<color>'; inherits: true; initial-value: #6b2fd9; }
+@property --hueco { syntax: '<color>'; inherits: true; initial-value: #1b1636; }
+.escena {
+  --giro: -47deg; --pica: -9deg; --ladeo: -7deg; --x: 0px; --lejos: 0px; --rueda: 0deg; --izq: 91vw; --alto: 116px;
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; perspective: 900px; perspective-origin: 50% 30%;
+  transition: --m .9s, --hueco .6s;
+  background:
+    radial-gradient(95vmax 60vmax at 104% -6%, #e2d2ff 0, #e2d2ff00 62%),
+    radial-gradient(80vmax 70vmax at -20% 108%, #b3e8dd 0, #b3e8dd00 70%),
+    linear-gradient(180deg, #f0eff7 0, #e6e5f1 40%, #d6d5e6 100%);
+}
+.pieza {
+  position: absolute; left: 0; top: 0; width: var(--w); height: var(--h, var(--w)); margin: calc(var(--h, var(--w)) / -2) 0 0 calc(var(--w) / -2);
+  transform: translate3d(var(--izq), var(--alto), var(--lejos)) rotateX(var(--pica)) rotateZ(var(--ladeo)) rotateY(var(--giro)) translate3d(calc(var(--x) + var(--cx, 0px)), 0, 0) rotateY(var(--cara, 0deg)) translateZ(var(--z, 0px)) rotateZ(var(--gira, 0deg)) scale(var(--crece, 1));
+  transition: transform .95s cubic-bezier(.22, .9, .24, 1);
+}
+.barra { --h: 26px; background: linear-gradient(180deg, #a9afc2 0, #fdfdff 16%, #dfe2ec 34%, #a2a8bd 58%, #6b7189 82%, #8f95ab 100%); }
+.barra.atras { --w: 1500px; --cx: -760px; opacity: 0; transition: transform .95s cubic-bezier(.22, .9, .24, 1), opacity .5s; } /* solo donde no hay títulos encima */
+[data-lugar='centro'] .atras, [data-lugar='entreno'] .atras { opacity: 1; }
+.barra.delante { --w: 760px; --cx: 430px; } .tope, .delante { transition: transform .95s cubic-bezier(.22, .9, .24, 1), opacity .4s; }
+.disco { --cara: 90deg; border-radius: 50%; }
+.grande { --w: 250px; } .chico { --w: 132px; --cx: 26px; } .tope { --w: 46px; --cx: 46px; }
+/* En Nutrición el disco blanco crece y tapa el agujero: la carga se vuelve un plato servido */
+.chico { --crece: var(--plato, 1); }
+.canto { --z: calc(var(--i) * -4.5px); background: color-mix(in oklab, var(--m) 70%, #160638); }
+.canto:nth-child(odd) { background: color-mix(in oklab, var(--m) 84%, #160638); }
+.cara {
+  background:
+    radial-gradient(circle, transparent 0 84%, color-mix(in oklab, var(--m) 70%, white) 85% 87.5%, color-mix(in oklab, var(--m) 78%, #1d0a48) 88.5% 90%, transparent 91%),
+    radial-gradient(circle, transparent 0 50%, color-mix(in oklab, var(--m) 80%, #1d0a48) 51% 52%, transparent 54%),
+    var(--m);
+}
+.letras { --gira: var(--rueda); overflow: visible; }
+.letras text { font: 800 25px Archivo, sans-serif; font-stretch: 108%; letter-spacing: 1px; fill: color-mix(in oklab, var(--m) 62%, #12042f); }
+.luz { background: linear-gradient(128deg, #ffffffb8 4%, #ffffff30 30%, #ffffff00 46%, #16063800 58%, #16063866 96%); }
+.chico.canto { background: #b7b5cb; } .chico.canto:nth-child(odd) { background: #d2d0e0; }
+.chico.cara { background: radial-gradient(circle, transparent 0 80%, #fff 82% 86%, #c9c7da 88% 90%, transparent 92%), radial-gradient(circle, var(--hueco) 0 20%, #dfdeea 21% 24%, transparent 25%), #f1f0f7; box-shadow: 0 0 0 1px #c9c7da, 10px 16px 26px 4px color-mix(in oklab, var(--m) 40%, #16063890); }
+.tope.canto { background: #100c22; } .tope.canto:nth-child(odd) { background: #2f2756; }
+.tope.cara { background: radial-gradient(circle, #c5cad9 0 27%, #100c22 30%, #372e63 60%, #1b1636 100%); }
+/* La otra carga, lejos y desenfocada, da profundidad detrás de las placas */
+.lejos { filter: blur(3px); translate: -38vw 54vh; --z: 0px; }
+.lejos.barra { --w: 2200px; --h: 20px; } .lejos.disco { --w: 170px; --cx: 250px; box-shadow: -8px 0 0 #4a19a8; }
+
+/* Dónde está la cámara en cada pantalla. De izquierda a derecha como el menú, para que el giro diga hacia dónde vas. */
+.escena[data-lugar='niveles'] { --izq: 86vw; --giro: -36deg; --ladeo: -9deg; --x: 34px; --rueda: -62deg; --alto: 104px; }
+.escena[data-lugar='cuerpo'] { --izq: 88vw; --giro: -60deg; --ladeo: -5deg; --x: -10px; --rueda: -128deg; --alto: 92px; --lejos: -90px; }
+.escena[data-lugar='progreso'] { --izq: 88vw; --giro: -42deg; --ladeo: -13deg; --x: 20px; --rueda: -190deg; --alto: 108px; --lejos: -140px; }
+.escena[data-lugar='comida'] { --izq: 90vw; --giro: -68deg; --pica: -16deg; --ladeo: -4deg; --rueda: -100deg; --alto: 104px; --lejos: -10px; --plato: 1.42; --hueco: #f7f6fb; }
+.escena[data-lugar='comida'] :is(.tope, .delante) { opacity: 0; }
+.escena[data-lugar='biblioteca'] { --izq: 92vw; --giro: -54deg; --ladeo: -8deg; --x: 40px; --rueda: -250deg; --alto: 92px; --lejos: -120px; }
+.escena[data-lugar='coach'] { --izq: 94vw; --giro: -62deg; --ladeo: 4deg; --rueda: -40deg; --alto: 86px; --lejos: -60px; }
+.escena[data-lugar='entreno'] { --izq: 100vw; --giro: -58deg; --ladeo: -16deg; --rueda: 90deg; --alto: 62vh; --lejos: 60px; }
+.escena[data-lugar='inicio'] { --izq: 84vw; --giro: -40deg; --ladeo: -15deg; --rueda: 30deg; --alto: 96px; --lejos: -40px; }
+.escena[data-lugar='centro'] { --izq: 50vw; --giro: -52deg; --pica: -6deg; --ladeo: -10deg; --rueda: -20deg; --alto: 34vh; --lejos: 90px; }
+@media (min-width: 700px) { .escena { --izq: 74vw; } }

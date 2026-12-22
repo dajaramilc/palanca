@@ -1,0 +1,43 @@
+name: Falla / Bug
+description: Algo no funciona como debería. Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: No pegues llaves, tu código de acceso, fotos tuyas ni tu copia de datos. Do not paste keys, your access code, photos of yourself or your backup file.
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué pasó / What happened
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para repetirla / Steps to reproduce
+      placeholder: "1. Abro...\n2. Toco...\n3. Veo..."
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperabas / What you expected
+    validations:
+      required: true
+  - type: input
+    id: equipo
+    attributes:
+      label: Teléfono o computador, sistema y navegador / Device, OS and browser
+      placeholder: iPhone, iOS, Safari
+    validations:
+      required: true
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Dónde la corres / Where you run it
+      options:
+        - Local (npm run dev)
+        - Mi Worker de Cloudflare / My own Cloudflare Worker
+        - Demo (GitHub Pages)
+    validations:
+      required: true

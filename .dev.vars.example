@@ -1,0 +1,5 @@
+# Copia este archivo como .dev.vars y cambia los dos valores. .dev.vars no se sube a git.
+GEMINI_API_KEY=pega-aqui-tu-llave-de-gemini
+CODIGO=cambia-este-codigo
+# Opcional: respaldo cuando Gemini se queda sin cupo (build.nvidia.com)
+# NVIDIA_API_KEY=pega-aqui-tu-llave-de-nvidia

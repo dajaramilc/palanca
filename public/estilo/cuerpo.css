@@ -1,0 +1,59 @@
+/* Al inclinar una página tan alta, su extremo ensancha la ventana de la hoja. */
+.con-hoja .pagina:has(> .scan-cuerpo) { transform: perspective(1200px) translateZ(-80px); }
+[data-ligero] .placa.scan-cuerpo { background: var(--tinta); }
+.scan-cuerpo h2 { font-size: clamp(30px, 9vw, 42px); font-stretch: 80%; }
+.scan-cuerpo .enlace { color: inherit; display: flex; margin: 10px auto -8px; }
+.scan-cuerpo .fila { border-top: 1px solid var(--linea); padding-block: 5px; }
+.scan-cuerpo .fila b { flex: none; }
+.scan-cuerpo h3 { margin-bottom: 8px; }
+.retrato-cuerpo { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 14px; text-align: center; }
+.retrato-cuerpo .pila { justify-items: center; }
+.retrato-cuerpo .anillo b { font-size: 34px; }
+.retrato-cuerpo .foto-cuerpo { aspect-ratio: 3 / 4; width: min(100%, 118px); justify-self: center; }
+.reposo-cuerpo { display: grid; grid-template-columns: 45% 1fr; gap: 14px; align-items: center; }
+.reposo-cuerpo .cuerpo-gira { width: 100%; }
+.reposo-cuerpo button { width: 100%; padding: 8px 0; font-weight: 650; min-height: 48px; }
+.reposo-cuerpo .fila { color: var(--morado-texto); font-size: 15px; gap: 4px; }
+.reposo-cuerpo .chico { margin-top: 10px; }
+
+.cifra-cuerpo { font-size: clamp(32px, 10vw, 44px); font-weight: 800; font-stretch: 84%; line-height: 1; color: var(--morado-texto); }
+#peso-cuerpo .lista .enlace { width: 44px; justify-content: center; }
+#peso-cuerpo .lista b { margin-left: auto; }
+#peso-cuerpo .nota { padding-block: 6px; }
+#peso-cuerpo .nota h3 { margin-block: 8px 4px; }
+#curva-peso, #curva-cinta { display: grid; gap: 8px; }
+#tabla-cinta table { width: 100%; border-collapse: collapse; text-align: right; font-size: 15px; }
+#tabla-cinta th { font-weight: 600; }
+#tabla-cinta th:first-child { text-align: left; }
+#tabla-cinta thead th { font-size: 13px; color: var(--tenue); line-height: 1.2; vertical-align: bottom; }
+#tabla-cinta :is(td, th) { padding: 9px 2px; border-bottom: 1px solid var(--linea); }
+#tabla-cinta td:nth-child(2) { color: var(--morado-texto); font-weight: 750; }
+[data-k="estimaciones"] li { padding: 14px 0 4px; }
+[data-k="estimaciones"] li > b { font-size: 23px; color: var(--morado-texto); font-stretch: 90%; }
+[data-k="estimaciones"] li p { margin-top: 4px; }
+[data-k="estimaciones"] .opciones { gap: 0 16px; font-size: 15px; }
+[data-k="fotos-cuerpo"] .fila .boton { flex: 1; padding-inline: 6px; }
+.foto-cuerpo { display: grid; position: relative; place-items: center; background: var(--tinta); color: var(--magnesia); border-radius: var(--radio-m); overflow: hidden; text-align: center; font-size: 14px; }
+.foto-cuerpo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.foto-cuerpo [hidden] { display: none; }
+#fotos-cuerpo .foto-cuerpo { width: 25%; aspect-ratio: 3 / 4; flex: none; }
+#fotos-cuerpo .foto-cuerpo img { object-fit: cover; }
+#fotos-cuerpo .item { align-items: flex-start; gap: 10px; }
+#fotos-cuerpo .icono { align-self: center; }
+.visor-cuerpo { display: grid; height: min(45dvh, 420px); border-radius: var(--radio-m); overflow: hidden; position: relative; }
+.visor-cuerpo .foto-cuerpo { grid-area: 1 / 1; border-radius: 0; }
+.visor-cuerpo.corte .foto-cuerpo:first-child { z-index: 1; clip-path: inset(0 calc(100% - var(--corte)) 0 0); }
+.visor-cuerpo.corte::after { content: ''; position: absolute; left: var(--corte); inset-block: 0; width: 2px; background: var(--magnesia); z-index: 2; }
+.visor-cuerpo.doble { grid-template-columns: 1fr 1fr; gap: 3px; height: min(33dvh, 310px); }
+.visor-cuerpo.doble .foto-cuerpo { grid-area: auto; }
+#comparar-cuerpo input { width: 100%; height: 44px; touch-action: pan-y; }
+.fechas-cuerpo { display: flex; gap: 14px; }
+.fechas-cuerpo > div { flex: 1; }
+@media (max-width: 365px) {
+  .reposo-cuerpo { gap: 9px; font-size: 15px; }
+  .reposo-cuerpo h3 { font-size: 16px; }
+  #tabla-cinta table { font-size: 13px; font-stretch: 85%; }
+  #curva-peso .grafica text, #curva-cinta .grafica text { font-size: 17px; }
+  [data-k="cinta"] { padding-inline: 14px; }
+  #peso-cuerpo .lista .fila { gap: 6px; }
+}

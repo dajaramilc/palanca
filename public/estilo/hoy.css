@@ -1,0 +1,18 @@
+.semana-palanca { padding-bottom: 14px; }
+.semana-palanca h2 { font-size: 21px; }
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dias li { display: grid; justify-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--tenue); }
+.dias i { width: 26px; height: 26px; border-radius: 50%; background: rgb(27 22 54 / .1); box-shadow: inset 0 1.5px 3px rgb(27 22 54 / .24), 0 1px 0 #fff; transition: transform .6s var(--llega); }
+.dias .si i { background: radial-gradient(circle, #fff 0 14%, transparent 16%), linear-gradient(160deg, #ae86f6, #6b2fd9 55%, #4a19a8); box-shadow: inset 0 1px 0 #ffffff80, 0 3px 6px -2px rgb(74 28 160 / .8); }
+.dias .otra i { background: linear-gradient(160deg, #dad0f4, #b79df1); box-shadow: inset 0 1px 0 #fff, 0 2px 4px -2px rgb(74 28 160 / .6); }
+.dias .hoy { color: var(--tinta); font-weight: 800; } .dias .hoy i { outline: 2.5px solid var(--menta); outline-offset: 2px; }
+.titulo-entreno { font-size: 35px; font-stretch: 86%; }
+.motivos li { position: relative; padding: 5px 0 5px 20px; } .motivos li::before { content: ''; position: absolute; left: 2px; top: 13px; width: 9px; height: 9px; border-radius: 50%; background: var(--r1); box-shadow: inset 0 0 0 1.5px var(--morado); }
+/* Saludo al volver: la placa cuelga de la barra, se mece y sube a su sitio */
+.bienvenida { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; perspective: 1000px; }
+.bienvenida .vidrio { width: min(100%, 420px); padding: 74px 26px 30px; text-align: center; transform-origin: 50% -90px; border-radius: 32px; }
+.bienvenida h1 { font-size: 45px; font-stretch: 78%; } .bienvenida h1 b { display: block; font-weight: 900; font-size: 62px; line-height: 1; font-stretch: 125%; animation: ensanchar 1.1s .25s var(--llega) backwards; }
+@keyframes ensanchar { from { font-stretch: 62%; } }
+.bienvenida p { margin-top: 14px; font-weight: 600; }
+.bienvenida .cuerda { position: absolute; bottom: 100%; width: 8px; height: 70vh; border-radius: 4px; background: linear-gradient(90deg, #8b90a6, #e6e9f2 40%, #7b8098); } .bienvenida .cuerda:nth-of-type(1) { left: 17%; } .bienvenida .cuerda:nth-of-type(2) { right: 17%; }
+body.saluda main, body.saluda #menu, body.saluda #pie { visibility: hidden; }

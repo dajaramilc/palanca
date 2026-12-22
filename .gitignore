@@ -1,0 +1,9 @@
+node_modules/
+.dev.vars
+.wrangler/
+context.md
+.env*
+*.log
+.DS_Store
+.codegraph/
+.commandcode/

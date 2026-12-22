@@ -1,0 +1,32 @@
+name: Ejercicio / Exercise
+description: Proponer un ejercicio para el catálogo o una escalera. Suggest an exercise for the catalog or a progression.
+body:
+  - type: input
+    id: nombre
+    attributes:
+      label: Nombre en español y en inglés / Name in Spanish and English
+      placeholder: Flexión declinada / Decline push up
+    validations:
+      required: true
+  - type: input
+    id: equipo
+    attributes:
+      label: Equipo que necesita / Equipment needed
+    validations:
+      required: true
+  - type: input
+    id: musculos
+    attributes:
+      label: Músculos que trabaja / Muscles worked
+    validations:
+      required: true
+  - type: textarea
+    id: tecnica
+    attributes:
+      label: Técnica y error común, con tus palabras / Form cue and common mistake, in your own words
+    validations:
+      required: true
+  - type: input
+    id: fuente
+    attributes:
+      label: Fuente, si la tienes / Source, if you have one
