@@ -1,0 +1,330 @@
+// Perfil y ajustes: nueve grupos, cada uno en su hoja, para no hacer una lista infinita. Copias, importación y recordatorio viven aquí.
+import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, volver, entregar, api, esc, num, plural, fecha } from '../nucleo/nucleo.js';
+import { icono, monigote } from '../nucleo/dibujos.js';
+import { EJ, EQUIPO, FAMILIAS, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
+import { clave, estadoInicial } from '../logica/logica.js';
+import { BASE } from '../logica/plan.js';
+import { exportarCSV, importar } from '../logica/importar.js';
+import { crearICS, diasSugeridos, NOMBRES_DIA } from '../logica/recordatorio.js';
+
+const ANIO = new Date().getFullYear(), EDAD_MINIMA = 14, MAXIMO = 3, LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const HABILIDADES = Object.keys(FAMILIAS).filter((f) => FAMILIAS[f].habilidad);
+const OBJETIVOS = {
+  fuerza: ['Fuerza', '4 series y 2 min 30 s de descanso. Subes de escalón cuando completas el rango.'],
+  musculo: ['Músculo', '4 series y 90 s de descanso. En el gimnasio suma hasta 3 complementos con peso.'],
+  habilidades: ['Habilidades', 'Tus habilidades meta con 5 series. El resto del entreno, con 3.'],
+};
+const EXPERIENCIA = ['Empiezo', 'Unos meses', 'Más de un año', 'Más de tres años'];
+const DURACIONES = [[0, 'Sin límite'], [30, '30 min'], [45, '45 min'], [60, '60 min']];
+const AVISO_PLAN = 'Listo. Tu plan se rehízo con este cambio.';
+const ERROR_COPIA = 'Ese archivo no es una copia de Palanca. Elige el JSON que descargaste desde Perfil y ajustes.';
+
+const p = () => S.perfil || {};
+// La cabecera de base con una clase propia: así el título se parte antes del disco de la escena
+const cabeceraAjustes = (titulo, sub, atras) => cabecera(titulo, sub, atras).replace('<header class="cabecera', '<header class="cabecera aj-cabecera');
+const ficha = (acc, x, texto, activo, extra = '') => `<button type="button" class="ficha" data-a="${acc}" data-x="${x}" aria-pressed="${activo}" ${extra}>${texto}</button>`;
+const eleccion = (acc, x, titulo, frase, activo) => `<button type="button" class="eleccion toca" data-a="${acc}" data-x="${x}" aria-pressed="${activo}"><span><b>${titulo}</b><span class="tenue chico">${frase}</span></span><i class="marca">${icono('listo')}</i></button>`;
+const interruptor = (k, titulo, ayuda) => `<label class="interruptor"><span>${titulo}<small>${ayuda}</small></span><input type="checkbox" data-c="ajInterruptor" data-opcion="${k}" ${S.ajustes[k] ? 'checked' : ''}><i></i></label>`;
+// Agrega o quita un valor. Devuelve false si la lista ya tiene el máximo
+const alternar = (lista, valor, tope = Infinity) => { const i = lista.indexOf(valor); if (i >= 0) lista.splice(i, 1); else if (lista.length < tope) lista.push(valor); else return false; return true; };
+// Cualquier cambio del plan se guarda y avisa que el plan se rehízo
+const cambiarPlan = (cambio) => { if (cambio() === false) return; guardar(); pintar(); avisar(AVISO_PLAN); };
+// El equipo del plan es el del lugar principal; si cambia el principal, se copia
+const sincronizar = () => { S.perfil.equipo = [...S.perfil.lugares[S.perfil.lugar]]; };
+const resumenPlan = () => `${OBJETIVOS[p().objetivo]?.[0] || 'Sin objetivo'}, ${plural(p().dias || 0, 'día', 'días')} por semana${p().duracion ? `, ${p().duracion} minutos` : ', sin límite de tiempo'}`;
+
+// Recordatorio: los días y la hora se eligen aquí y no pasan al perfil
+const rec = () => (ui.ajRec ??= { dias: diasSugeridos(p().dias || 3), hora: '18:30' });
+const resumenRecordatorio = () => `${[...rec().dias].sort((a, b) => a - b).map((i) => NOMBRES_DIA[i].slice(0, 3)).join(', ')} a las ${rec().hora}`;
+
+// Abre el selector de archivos del teléfono. Tiene que venir de un toque
+function elegirArchivo(tipo, cuando) {
+  const i = Object.assign(document.createElement('input'), { type: 'file', accept: tipo });
+  i.addEventListener('change', () => { if (i.files[0]) cuando(i.files[0]); });
+  i.click();
+}
+
+/* ---------- Grupos ---------- */
+function datos() {
+  const pf = p();
+  return `<label class="campo" for="aj-nombre">Nombre<input class="texto" id="aj-nombre" name="nombre" value="${esc(pf.nombre)}" maxlength="30" autocomplete="given-name" data-c="ajNombre"><small>Te saludo con él. Se queda en tu teléfono.</small></label>
+    <div class="campo" role="group" aria-labelledby="aj-sexo-t"><span id="aj-sexo-t">Sexo</span><div class="opciones">${ficha('ajSexo', 'h', 'Hombre', pf.sexo !== 'm')}${ficha('ajSexo', 'm', 'Mujer', pf.sexo === 'm')}</div><small>Los puntajes y el gasto de energía en reposo lo usan.</small></div>
+    <label class="campo" for="aj-nacimiento">Año de nacimiento<input class="texto" id="aj-nacimiento" name="nacimiento" inputmode="numeric" maxlength="4" value="${pf.nacimiento || ''}" data-c="ajNacimiento"><small>Sirve para el gasto de energía en reposo. El coach lo usa solo si compartes tus medidas.</small></label>
+    <label class="campo" for="aj-altura">Estatura en centímetros<input class="texto" id="aj-altura" name="altura" inputmode="decimal" maxlength="5" value="${pf.altura ? num(pf.altura) : ''}" data-c="ajAltura"><small>Sirve para el gasto de energía en reposo y para la grasa con cinta.</small></label>`;
+}
+
+function plan() {
+  const pf = p(), lugar = ui.ajLugar || pf.lugar, claves = Object.keys(LUGARES), equipo = pf.lugares?.[lugar] || [], molestias = pf.molestias || [], prioridad = pf.prioridad || [], metas = pf.metas || [];
+  const meta = (f) => {
+    const F = FAMILIAS[f], elegida = metas.includes(f), base = BASE[f], falta = base && (S.niveles[base[0]] ?? 0) < base[1];
+    const texto = falta ? `Entra al plan cuando llegues a ${EJ[FAMILIAS[base[0]].pasos[base[1]][0]].nombre}.` : 'Entra al plan con tu paso actual.';
+    return `<li><button type="button" class="item toca" data-a="ajMeta" data-x="${f}" aria-pressed="${elegida}" ${!elegida && metas.length >= MAXIMO ? 'disabled' : ''}>${monigote(F.pose)}<span class="cuerpo-item"><b>${F.nombre}</b><span class="tenue chico">${texto}</span></span>${icono(elegida ? 'listo' : 'mas')}</button></li>`;
+  };
+  return `<h3>Objetivo</h3><div class="pila" role="group" aria-label="Objetivo">${Object.entries(OBJETIVOS).map(([k, [t, f]]) => eleccion('ajObjetivo', k, t, f, pf.objetivo === k)).join('')}</div>
+    <h3>Días por semana</h3><div class="segmentos" style="--n:5;--i:${(pf.dias || 3) - 2}" role="group" aria-label="Días por semana">${[2, 3, 4, 5, 6].map((n) => `<button type="button" data-a="ajDias" data-x="${n}" aria-pressed="${pf.dias === n}">${n}</button>`).join('')}</div>
+    <h3>Duración</h3><div class="segmentos" style="--n:4;--i:${Math.max(0, DURACIONES.findIndex(([m]) => m === pf.duracion))}" role="group" aria-label="Duración del entreno">${DURACIONES.map(([m, t]) => `<button type="button" data-a="ajDuracion" data-x="${m}" aria-pressed="${pf.duracion === m}">${t}</button>`).join('')}</div>
+    <h3>Experiencia</h3><div class="segmentos" style="--n:4;--i:${pf.experiencia || 0}" role="group" aria-label="Experiencia">${EXPERIENCIA.map((t, i) => `<button type="button" data-a="ajExperiencia" data-x="${i}" aria-pressed="${pf.experiencia === i}">${t}</button>`).join('')}</div>
+    <p class="tenue chico">${pf.experiencia === 0 ? 'Empiezas con 3 series por ejercicio y subes con calma.' : 'El plan usa las series de tu objetivo.'}</p>
+    <h3>Lugares y equipo</h3><div class="segmentos" style="--n:3;--i:${claves.indexOf(lugar)}" role="group" aria-label="Lugar que editas">${claves.map((k) => `<button type="button" data-a="ajLugarVer" data-x="${k}" aria-pressed="${k === lugar}">${LUGARES[k]}</button>`).join('')}</div>
+    <div class="opciones" role="group" aria-label="Equipo en ${LUGARES[lugar].toLowerCase()}">${Object.entries(EQUIPO).map(([k, t]) => ficha('ajEquipo', k, t, equipo.includes(k))).join('')}</div>
+    ${ficha('ajPrincipal', lugar, pf.lugar === lugar ? 'Es donde más entreno' : 'Marcar como donde más entreno', pf.lugar === lugar)}
+    <h3>Molestias</h3><p class="tenue chico">Quito del entreno los ejercicios que cargan la zona marcada.</p>
+    <div class="opciones" role="group" aria-label="Zonas con molestia">${Object.entries(ZONAS).map(([k, t]) => ficha('ajZona', k, t, molestias.includes(k))).join('')}</div>
+    <h3>Músculos que priorizas</h3><p class="tenue chico">${prioridad.length} de ${MAXIMO} elegidos.</p>
+    <div class="opciones" role="group" aria-label="Músculos con prioridad">${Object.entries(MUSCULOS).map(([k, t]) => ficha('ajMusculo', k, t, prioridad.includes(k), !prioridad.includes(k) && prioridad.length >= MAXIMO ? 'disabled' : '')).join('')}</div>
+    <h3>Habilidades meta</h3><p class="tenue chico">${metas.length} de ${MAXIMO} elegidas.</p><ul class="lista">${HABILIDADES.map(meta).join('')}</ul>`;
+}
+
+function entreno() {
+  return `<div class="pila">${interruptor('sonido', 'Sonido', 'Pitidos durante el entreno.')}${interruptor('voz', 'Voz', 'La app dice en voz alta los avisos del entreno.')}${interruptor('rpe', 'Esfuerzo', 'Pregunta cuánto te costó cada serie.')}${interruptor('puntajes', 'Mostrar puntajes', 'Puntos de fuerza de 0 a 100 en Niveles y Cuerpo.')}</div>`;
+}
+
+function movimiento() {
+  const suave = S.ajustes.movimiento === 'suave';
+  return `<p>Completo tiene giros 3D al cambiar de pantalla y al abrir hojas. Suave los quita y deja fundidos cortos.</p>
+    <div class="segmentos" style="--n:2;--i:${suave ? 1 : 0}" role="group" aria-label="Movimiento">
+      <button type="button" data-a="ajMovimiento" data-x="completo" aria-pressed="${!suave}">Completo</button>
+      <button type="button" data-a="ajMovimiento" data-x="suave" aria-pressed="${suave}">Suave</button></div>
+    <p class="tenue chico">Si tu teléfono ya pide menos movimiento, la app lo respeta aunque elijas Completo.</p>`;
+}
+
+function coach() {
+  let bloque;
+  if (ui.ajCoachOcupado) bloque = '<p class="nota" role="status">Comprobando el código.</p>';
+  else if (S.codigo) bloque = '<p class="nota" role="status">El coach responde en este teléfono.</p><button type="button" class="enlace rojo" data-a="ajCoachQuitar" data-seguro="Toca otra vez para quitar el código">Quitar el código</button>';
+  else bloque = '<p class="tenue">Pide el código de acceso a quien publicó tu copia de Palanca. Sin código, el coach no responde.</p><form class="pila" data-f="ajCoach"><label class="campo" for="aj-codigo">Código de acceso<input class="texto" id="aj-codigo" name="codigo" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Se guarda en este teléfono.</small></label><button class="boton">Activar coach</button></form>';
+  return `${bloque}<h3>Compartir</h3><div class="pila">${interruptor('compartir', 'El coach puede ver mis medidas y mi comida', 'Estatura, edad, peso, cintura y último escaneo.')}</div>`;
+}
+
+function recordatorio() {
+  const r = rec();
+  return `<p class="tenue">Descarga un calendario con la hora y los días que eliges. Se repite cada semana.</p>
+    <h3 id="aj-dias-rec">Días</h3>
+    <div class="aj-dias" role="group" aria-labelledby="aj-dias-rec">${NOMBRES_DIA.map((n, i) => `<button type="button" class="ficha" data-a="ajDiaRec" data-x="${i}" aria-pressed="${r.dias.includes(i)}" aria-label="${n}">${LETRAS[i]}</button>`).join('')}</div>
+    <label class="campo" for="aj-hora">Hora<input class="texto" id="aj-hora" type="time" value="${r.hora}" data-c="ajHora"></label>
+    <button type="button" class="boton" data-a="ajRecordatorio">Descargar recordatorio</button>
+    <p class="tenue chico">Ábrelo en tu teléfono para agregarlo al calendario.</p>`;
+}
+
+function copia() {
+  const n = S.sesiones.length;
+  return `<h3>Guardar</h3><p class="tenue">Copia tus entrenos, pesos, medidas, notas y fotos a un archivo. Guárdalo fuera del teléfono.</p>
+    <button type="button" class="boton" data-a="ajCopiar">Descargar copia</button>
+    <h3>Restaurar</h3><p class="tenue">Elige una copia que descargaste antes. Lo que hay ahora en el teléfono se reemplaza, después de que confirmes.</p>
+    <button type="button" class="boton claro" data-a="ajElegirCopia">Restaurar una copia</button>
+    <p class="tenue chico">La copia no lleva el código del coach.</p>
+    <h3>Entrenos de Hevy o Strong</h3><p class="tenue">Elige el CSV que exporta la otra app. Antes de guardar verás qué entra.</p>
+    <button type="button" class="boton claro" data-a="ajImportar">Importar un CSV</button>
+    <h3>Exportar entrenos</h3><p class="tenue">${n ? `${plural(n, 'entreno', 'entrenos')} listos para un CSV con una fila por serie.` : 'Todavía no hay entrenos para exportar.'}</p>
+    <button type="button" class="boton claro" data-a="ajCsv">Exportar CSV</button>
+    <h3>Borrar todo</h3><p class="tenue">Borra entrenos, perfil, pesos, medidas, notas y fotos de este teléfono. No hay vuelta atrás.</p>
+    <button type="button" class="boton rojo" data-a="ajBorrar" data-seguro="Toca otra vez para borrar todo">Borrar todo</button>`;
+}
+
+function privacidad() {
+  return `<h3>Se queda en este teléfono</h3><p>Tu perfil, entrenos, pesos, medidas, notas y fotos. Sin internet la app sigue funcionando.</p>
+    <h3>Sale del teléfono</h3><p>Solo lo que preguntas al coach y las fotos que eliges analizar. Pasa por tu servidor y llega a Google. Si Gemini no responde, lo del coach y la comida puede ir a NVIDIA. Las fotos del escaneo solo van a Google.</p>
+    <p class="nota">Sin código de coach, nada sale del teléfono hacia la IA.</p>
+    <h3>Nivel gratuito de Gemini</h3><p>Google puede usar lo que se envía para mejorar sus productos, y puede haber revisión humana. No envíes datos sensibles ni personales.</p>`;
+}
+
+function acerca() {
+  return `<h3>Palanca 2.0.0</h3><p>Entrenador de calistenia para iPhone, en español. Todo corre en el teléfono y el servidor solo sirve para la IA.</p>
+    <a class="boton claro" href="https://github.com/dajaramilc/palanca" target="_blank" rel="noopener">Código en GitHub</a>
+    <h3>Créditos y licencias</h3><p class="chico">Código con licencia MIT. Tipografía Archivo, con licencia SIL Open Font License 1.1. Puntos del cuerpo con MediaPipe y el modelo BlazePose, con licencia Apache 2.0. Detalles en THIRD_PARTY.md.</p>`;
+}
+
+const GRUPOS = {
+  datos: ['Datos personales', () => `${p().nombre || 'Sin nombre'}, ${p().sexo === 'm' ? 'mujer' : 'hombre'}`, datos],
+  plan: ['Plan', resumenPlan, plan],
+  entreno: ['Entreno', () => 'Sonido, voz, esfuerzo y puntajes', entreno],
+  movimiento: ['Movimiento', () => (S.ajustes.movimiento === 'suave' ? 'Suave, sin giros' : 'Completo'), movimiento],
+  coach: ['Coach', () => (S.codigo ? 'Activo en este teléfono' : 'Sin activar'), coach],
+  recordatorio: ['Recordatorio', resumenRecordatorio, recordatorio],
+  copia: ['Tus datos', () => plural(S.sesiones.length, 'entreno guardado', 'entrenos guardados'), copia],
+  privacidad: ['Privacidad', () => 'Qué se queda aquí y qué sale', privacidad],
+  acerca: ['Acerca de', () => 'Versión 2.0.0', acerca],
+};
+const fila = (k) => `<li><button type="button" class="item toca" data-a="ajGrupo" data-x="${k}"><span class="cuerpo-item"><b>${GRUPOS[k][0]}</b><span class="tenue chico">${esc(GRUPOS[k][1]())}</span></span>${icono('sigue')}</button></li>`;
+const bloque = (titulo, claves, k) => `<section class="placa" data-k="${k}"><h2>${titulo}</h2><ul class="lista">${claves.map(fila).join('')}</ul></section>`;
+
+/* ---------- Copias ---------- */
+// La copia no lleva el código del coach: es una contraseña y viaja en un archivo que la persona puede compartir
+async function descargarCopia() {
+  try {
+    const datos = { ...S };
+    delete datos.codigo;
+    datos.fotos = (await window.palancaFotos?.exportar?.()) ?? [];
+    const archivo = new File([JSON.stringify(datos)], `palanca-copia-${clave(Date.now())}.json`, { type: 'application/json' });
+    await entregar(archivo, 'Copia de Palanca');
+  } catch { avisar('No pude preparar la copia. Intenta otra vez.'); }
+}
+
+// Lee la copia y pide confirmación con lo que trae. Nada cambia antes de confirmar
+async function leerCopia(archivo) {
+  let c = null;
+  try { c = JSON.parse(await archivo.text()); } catch { /* lo cubre la revisión de abajo */ }
+  if (!c || typeof c !== 'object' || Array.isArray(c) || !Array.isArray(c.sesiones) || (c.perfil && typeof c.perfil !== 'object')) return avisar(ERROR_COPIA);
+  ui.ajCopia = c;
+  abrir('Restaurar copia', copiaHoja, { clase: 'aj-hoja' });
+}
+
+function copiaHoja() {
+  const c = ui.ajCopia;
+  if (!c) return '';
+  const fotos = Array.isArray(c.fotos) ? c.fotos.length : 0;
+  return `<p>Esta copia trae ${plural(c.sesiones.length, 'entreno', 'entrenos')}${fotos ? ` y ${plural(fotos, 'foto', 'fotos')}` : ''}${c.perfil?.nombre ? `, de ${esc(c.perfil.nombre)}` : ''}.</p>
+    <p class="nota">Lo que hay ahora en este teléfono se reemplaza. Tu código del coach se conserva.</p>
+    <button type="button" class="boton rojo" data-a="ajRestaurar">Restaurar copia</button>
+    <button type="button" class="enlace" data-a="cerrar">Cancelar</button>`;
+}
+
+async function restaurar() {
+  const c = ui.ajCopia;
+  if (!c) return;
+  const datos = { ...c };
+  delete datos.fotos; delete datos.codigo;
+  poner({ ...datos, codigo: S.codigo });
+  ui.ajCopia = null; ui.alta = null; ui.ajImport = null;
+  let falla = '';
+  // Una copia sin fotos no borra las que ya están en el teléfono
+  if (Array.isArray(c.fotos) && window.palancaFotos) {
+    try { await window.palancaFotos.borrarFotos(); await window.palancaFotos.importar(c.fotos); } catch (e) { falla = e.message; }
+  }
+  ir(S.perfil ? 'hoy' : 'inicio');
+  if (falla) return avisar(`Restauré tus entrenos, pero no las fotos. ${falla}`);
+  avisar(`Copia restaurada: ${plural(S.sesiones.length, 'entreno', 'entrenos')}.`);
+}
+
+/* ---------- Importar y exportar ---------- */
+// Lee el CSV y deja lista la vista previa. Si el archivo no sirve, el mensaje va dentro de la hoja
+function leerImport(texto, libras) {
+  try { return { texto, libras, res: importar(texto, EJ, libras) }; } catch (e) { return { texto, libras, error: e.message }; }
+}
+
+function importarHoja() {
+  const i = ui.ajImport, libras = `<label class="interruptor"><span>Mis pesos están en libras<small>Solo cambia el resultado con Strong, cuando el archivo no dice la unidad.</small></span><input type="checkbox" data-c="ajLibras" ${ui.ajLibras ? 'checked' : ''}><i></i></label>`;
+  if (!i) return `<p class="tenue">Exporta tus entrenos como CSV desde Hevy o Strong y elige ese archivo. Antes de guardar verás qué entra.</p>${libras}<button type="button" class="boton" data-a="ajElegirCSV">Elegir archivo CSV</button>`;
+  if (i.error) return `<p class="nota" role="alert">${esc(i.error)}</p>${libras}<button type="button" class="boton" data-a="ajElegirCSV">Elegir otro archivo</button>`;
+  const { res } = i, origen = res.origen === 'hevy' ? 'Hevy' : 'Strong';
+  if (!res.sesiones.length) return `<p class="nota" role="alert">El archivo es de ${origen}, pero no trae series con repeticiones ni segundos.</p>${libras}<button type="button" class="boton" data-a="ajElegirCSV">Elegir otro archivo</button>`;
+  const nuevas = res.sesiones.filter((s) => !S.sesiones.some((x) => x.fecha === s.fecha)), series = res.sesiones.reduce((n, s) => n + s.items.reduce((m, it) => m + it.series.length, 0), 0);
+  const hasta = (t) => fecha(t, { day: 'numeric', month: 'long', year: 'numeric' }), primero = res.sesiones[0], ultimo = res.sesiones.at(-1);
+  const sin = res.sinReconocer;
+  const ya = res.sesiones.length - nuevas.length;
+  return `<p>Archivo de ${origen}: ${plural(res.sesiones.length, 'entreno', 'entrenos')} entre el ${hasta(primero.fecha)} y el ${hasta(ultimo.fecha)}, con ${plural(series, 'serie', 'series')}.</p>
+    <p class="tenue">${ya ? `${plural(ya, 'entreno ya estaba', 'entrenos ya estaban')} en Palanca y no se repite. ` : ''}${plural(nuevas.length, 'entreno nuevo', 'entrenos nuevos')} para guardar.</p>
+    ${libras}
+    ${sin.length ? `<h3>Ejercicios sin reconocer</h3><p class="tenue">No están en Palanca, así que no entran. Si los creas como ejercicio propio con el mismo nombre, al importar otra vez sí entran.</p><ul class="lista">${sin.slice(0, 8).map((x) => `<li><div class="item"><span class="cuerpo-item"><b>${esc(x.nombre)}</b></span><span class="dato num">${plural(x.series, 'serie', 'series')}</span></div></li>`).join('')}</ul>${sin.length > 8 ? `<p class="tenue chico">Y ${sin.length - 8} más.</p>` : ''}` : ''}
+    <button type="button" class="boton" data-a="ajConfirmarImport" ${nuevas.length ? '' : 'disabled'}>${nuevas.length ? `Guardar ${plural(nuevas.length, 'entreno nuevo', 'entrenos nuevos')}` : 'No hay entrenos nuevos'}</button>
+    <button type="button" class="enlace" data-a="ajElegirCSV">Elegir otro archivo</button>`;
+}
+
+// Guarda solo los entrenos que no estaban (misma fecha exacta) y vuelve a la hoja de datos
+function confirmarImport() {
+  const i = ui.ajImport;
+  if (!i?.res) return;
+  const nuevas = i.res.sesiones.filter((s) => !S.sesiones.some((x) => x.fecha === s.fecha));
+  S.sesiones = [...S.sesiones, ...nuevas].sort((a, b) => a.fecha - b.fecha);
+  guardar(); ui.ajImport = null;
+  volver(); pintar();
+  avisar(`Listo. Entraron ${plural(nuevas.length, 'entreno', 'entrenos')}.`);
+}
+
+// Borra todo solo si también se pudieron borrar las fotos; si no, nada cambia
+async function borrarTodo() {
+  try { await window.palancaFotos?.borrarFotos?.(); } catch { return avisar('No pude borrar las fotos. No borré nada más. Intenta otra vez.'); }
+  poner(estadoInicial());
+  ui.alta = null; ui.ajImport = null; ui.ajCopia = null; ui.ajRec = null; ui.ajCoachOcupado = false;
+  ir('inicio');
+  avisar('Borré todo. Empecemos de nuevo.');
+}
+
+async function activarCoach(codigo) {
+  ui.ajCoachOcupado = true; S.codigo = codigo; guardar(); pintar();
+  try { await api('estado'); avisar('Coach activado. Ya puedes preguntarle.'); }
+  catch (e) { S.codigo = ''; avisar(e.message); }
+  finally { ui.ajCoachOcupado = false; guardar(); pintar(); }
+}
+
+registrar({
+  vistas: {
+    ajustes: {
+      html: () => {
+        if (!S.perfil) return `${cabeceraAjustes('Perfil y ajustes', '', 'hoy')}<section class="placa" data-k="sin-perfil"><h2>Todavía no tienes plan</h2><p class="tenue">Completa el primer uso para crear tu perfil y tu plan.</p><button type="button" class="boton" data-a="ir" data-x="inicio">Crear mi plan</button></section>`;
+        return `${cabeceraAjustes('Perfil y ajustes', 'Tus datos, tu plan y lo que guarda este teléfono.', 'hoy')}
+          <section class="placa morada" data-k="yo"><h2>${esc(p().nombre || 'Sin nombre todavía')}</h2><p>${esc(resumenPlan())}</p></section>
+          ${bloque('Perfil y plan', ['datos', 'plan'], 'b1')}${bloque('Uso de la app', ['entreno', 'movimiento', 'coach', 'recordatorio'], 'b2')}${bloque('Información', ['copia', 'privacidad', 'acerca'], 'b3')}`;
+      },
+    },
+  },
+  acciones: {
+    ajGrupo: (k) => abrir(GRUPOS[k][0], () => GRUPOS[k][2](), { clase: 'aj-hoja' }),
+    ajSexo: (v) => { S.perfil.sexo = v; guardar(); pintar(); },
+    ajObjetivo: (v) => cambiarPlan(() => { S.perfil.objetivo = v; }),
+    ajDias: (n) => cambiarPlan(() => { S.perfil.dias = Number(n); }),
+    ajDuracion: (m) => cambiarPlan(() => { S.perfil.duracion = Number(m); }),
+    ajExperiencia: (i) => cambiarPlan(() => { S.perfil.experiencia = Number(i); }),
+    ajLugarVer: (k) => { ui.ajLugar = k; pintar(); },
+    ajEquipo: (k) => cambiarPlan(() => { alternar(S.perfil.lugares[ui.ajLugar || S.perfil.lugar], k); sincronizar(); }),
+    ajPrincipal: (k) => cambiarPlan(() => { S.perfil.lugar = k; sincronizar(); }),
+    ajZona: (z) => cambiarPlan(() => alternar(S.perfil.molestias, z)),
+    ajMusculo: (m) => cambiarPlan(() => alternar(S.perfil.prioridad, m, MAXIMO)),
+    ajMeta: (f) => cambiarPlan(() => alternar(S.perfil.metas, f, MAXIMO)),
+    ajMovimiento: (v) => { S.ajustes.movimiento = v; document.documentElement.dataset.movimiento = v; guardar(); pintar(); },
+    ajCoachQuitar: () => { S.codigo = ''; guardar(); avisar('Quité el código. El coach queda apagado en este teléfono.'); pintar(); },
+    ajDiaRec: (i) => {
+      const r = rec(), n = Number(i);
+      if (r.dias.includes(n)) { if (r.dias.length === 1) return avisar('Deja al menos un día.'); r.dias = r.dias.filter((d) => d !== n); }
+      else r.dias = [...r.dias, n];
+      pintar();
+    },
+    ajRecordatorio: async () => {
+      try {
+        const r = rec(), ics = crearICS({ dias: r.dias, hora: r.hora, descripcion: 'Abre Palanca y mira qué toca hoy.' });
+        await entregar(new File([ics], 'palanca-recordatorio.ics', { type: 'text/calendar' }), 'Recordatorio de Palanca');
+      } catch (e) { avisar(e.message); }
+    },
+    ajCopiar: () => descargarCopia(),
+    ajElegirCopia: () => elegirArchivo('.json,application/json', leerCopia),
+    ajRestaurar: () => restaurar(),
+    ajImportar: () => { ui.ajImport = null; abrir('Importar entrenos', importarHoja, { clase: 'aj-hoja' }); },
+    ajElegirCSV: () => elegirArchivo('.csv,text/csv', async (f) => { ui.ajImport = leerImport(await f.text(), !!ui.ajLibras); pintar(); }),
+    ajConfirmarImport: () => confirmarImport(),
+    ajCsv: async () => {
+      if (!S.sesiones.length) return avisar('Todavía no hay entrenos para exportar. Haz uno y vuelve aquí.');
+      try {
+        // El BOM hace que Excel lea bien las tildes
+        const texto = exportarCSV(S.sesiones, EJ);
+        await entregar(new File(['\ufeff' + texto], `palanca-entrenos-${clave(Date.now())}.csv`, { type: 'text/csv' }), 'Entrenos de Palanca');
+      } catch { avisar('No pude preparar el CSV. Intenta otra vez.'); }
+    },
+    ajBorrar: () => borrarTodo(),
+  },
+  formularios: {
+    ajCoach: (d) => {
+      const codigo = String(d.get('codigo') || '').trim();
+      if (!codigo) return avisar('Escribe el código de acceso.');
+      if (!ui.ajCoachOcupado) activarCoach(codigo);
+    },
+  },
+  cambios: {
+    ajNombre: (v) => { S.perfil.nombre = v.trim(); guardar(); pintar(); },
+    ajNacimiento: (v) => {
+      const t = v.trim(), y = Number(t);
+      if (t && (!/^\d{4}$/.test(t) || y < 1920 || y > ANIO)) { avisar(`Escribe un año de cuatro cifras entre 1920 y ${ANIO}.`); return pintar(); }
+      if (t && ANIO - y < EDAD_MINIMA) { avisar('Palanca es para personas de 14 años o más. Si escribiste mal el año, corrígelo.'); return pintar(); }
+      if (t) S.perfil.nacimiento = y; else delete S.perfil.nacimiento;
+      guardar(); pintar();
+    },
+    ajAltura: (v) => {
+      const t = v.trim().replace(',', '.'), cm = Number(t);
+      if (t && !(cm >= 100 && cm <= 230)) { avisar('Escribe tu estatura en centímetros, entre 100 y 230.'); return pintar(); }
+      if (t) S.perfil.altura = cm; else delete S.perfil.altura;
+      guardar(); pintar();
+    },
+    ajInterruptor: (v, el) => { S.ajustes[el.dataset.opcion] = v; guardar(); pintar(); },
+    ajLibras: (v) => { ui.ajLibras = v; if (ui.ajImport?.texto) ui.ajImport = leerImport(ui.ajImport.texto, v); pintar(); },
+    ajHora: (v) => { rec().hora = v; pintar(); },
+  },
+});

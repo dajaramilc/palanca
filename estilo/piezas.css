@@ -1,0 +1,72 @@
+/* Piezas compartidas: encabezado, dibujos, insignias y gráficas */
+.cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 8px 6px 0; min-height: 128px; }
+.cabecera h1 { max-width: 9em; }
+@media (max-width: 340px) { .cabecera h1 { font-size: 34px; } }
+.cabecera p { margin-top: 8px; font-weight: 600; max-width: 13em; }
+.cabecera.dentro > div:first-child { display: grid; justify-items: start; gap: 12px; } .cabecera.dentro p { margin-top: 0; }
+.cabecera .botones { display: flex; gap: 10px; }
+.cabecera .redondo { border-radius: 50%; }
+
+.monigote { width: 58px; height: 58px; flex: none; }
+.monigote path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.monigote .cuerpo path { stroke: var(--tinta); stroke-width: 9.5; }
+.monigote .apoyo path { stroke: var(--r1); stroke-width: 6; }
+.monigote circle { fill: var(--tinta); }
+.placa.tinta .monigote .cuerpo path { stroke: #fff; } .placa.tinta .monigote circle { fill: #fff; }
+
+.palanca { width: 100%; height: auto; overflow: visible; }
+.palanca path { fill: none; stroke-linecap: round; }
+.palanca .pivote { fill: var(--tinta); }
+.palanca .riel { stroke: #aeb4c8; stroke-width: 8; } .palanca .hecho { stroke: var(--morado); stroke-width: 8; stroke-dasharray: 1; }
+.palanca .muesca { fill: var(--tinta); opacity: .55; }
+.palanca .disco-c { fill: #4a19a8; } .palanca .disco-a { fill: none; stroke: url(#g-disco); stroke-width: 8; } .palanca .disco-e { fill: #fff; }
+.palanca .brazo { transform-origin: 14px 16px; transition: transform 1.1s cubic-bezier(.3, 1.25, .5, 1); }
+.palanca .hecho { transition: stroke-dashoffset 1s var(--llega); } .palanca .pesa { transition: transform 1s var(--llega), opacity .3s; }
+.placa.tinta .palanca .pivote { fill: #fff; } .placa.tinta .palanca .riel { stroke: #6d63a0; } .placa.tinta .palanca .muesca { fill: #fff; } .placa.tinta .palanca .hecho { stroke: #b79df1; }
+
+/* Emblema del rango. En los grandes, alas y corona se despliegan una vez al aparecer */
+.insignia { width: var(--t); height: var(--t); flex: none; display: inline-block; }
+.insignia svg { display: block; width: 100%; height: 100%; }
+.insignia.vacia { opacity: .55; }
+.insignia.grande svg { filter: drop-shadow(0 7px 8px rgb(27 22 54 / .35)); }
+.insignia.grande g { transform-origin: 50% 50%; }
+.insignia.grande .ala { animation: abre-ala .75s cubic-bezier(.16, 1, .3, 1) .12s backwards; }
+.insignia.grande .izq { --cierra: -34deg; } .insignia.grande .der { --cierra: 34deg; }
+.insignia.grande .punta { animation: sube-corona .6s cubic-bezier(.16, 1, .3, 1) .3s backwards; }
+.insignia.grande .gema { animation: enciende .4s ease-out .55s backwards; }
+@keyframes abre-ala { from { transform: rotate(var(--cierra)) scale(.45); } }
+@keyframes sube-corona { from { transform: translateY(22%) scale(.6); } }
+@keyframes enciende { from { opacity: 0; transform: scale(.8); } }
+
+.grafica { width: 100%; height: auto; overflow: visible; }
+.grafica path { fill: none; } .grafica .area { fill: url(#g-area); }
+.grafica .eje { stroke: var(--tinta); stroke-opacity: .22; } .grafica .meta { stroke: var(--tinta); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.grafica .traza { stroke: var(--morado); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: trazar 1s .15s var(--llega) backwards; }
+@keyframes trazar { from { stroke-dashoffset: 1; } }
+.grafica circle { fill: var(--morado); } .grafica .ultimo { fill: var(--menta); stroke: var(--tinta); stroke-width: 2.5; }
+.grafica text { font-size: 13px; fill: var(--tenue); } .grafica .dato { font-size: 18px; font-weight: 800; fill: var(--tinta); }
+
+.con-hoja .pagina { transform: perspective(1200px) translateZ(-80px) rotateX(3deg); }
+.pagina { transform-origin: 50% 20vh; transition: transform .5s var(--llega); }
+
+/* Mapa del cuerpo: figura de vidrio con los músculos pintados */
+.mapa { width: 100%; height: auto; overflow: visible; }
+.mapa .silueta path { fill: url(#g-figura); }
+.mapa .silueta { filter: drop-shadow(0 0 .8px rgb(27 22 54 / .8)) drop-shadow(0 7px 7px rgb(27 22 54 / .22)); }
+.mapa .linea path { fill: none; stroke: rgb(27 22 54 / .26); stroke-width: 1.2; stroke-linecap: round; }
+.mapa .musculo > path, .mapa .musculo > g:not(.brillo) path { fill: var(--c); stroke: rgb(255 255 255 / .75); stroke-width: .9; transition: fill .5s; }
+.mapa .musculo.nada > path, .mapa .musculo.nada > g:not(.brillo) path { fill: rgb(27 22 54 / .1); }
+.mapa .brillo path { fill: url(#g-volumen); pointer-events: none; }
+.mapa [role='button'] { cursor: pointer; outline: none; }
+.mapa [role='button']:is(:hover, :focus-visible) > path, .mapa [role='button']:is(:hover, :focus-visible) > g:not(.brillo) path { stroke: var(--tinta); stroke-width: 1.4; }
+.mapa [aria-pressed='true'] > path, .mapa [aria-pressed='true'] > g:not(.brillo) path { stroke: var(--tinta); stroke-width: 2; }
+.cuerpo-gira { max-width: 188px; margin-inline: auto; }
+
+/* Anillos de avance */
+.anillo { position: relative; width: var(--t); height: var(--t); flex: none; }
+.anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.anillo circle { fill: none; stroke-width: 11; } .anillo .surco { stroke: rgb(27 22 54 / .1); }
+.anillo .vuelta { stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset 1s var(--llega); } .anillo .pasa { stroke: var(--tinta); stroke-width: 4; }
+.anillo .vuelta[style*='dashoffset:1.000'] { opacity: 0; }
+.anillo .dentro { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.05; }
+.placa.tinta .anillo .surco, .placa.morada .anillo .surco { stroke: rgb(255 255 255 / .2); }

@@ -1,0 +1,81 @@
+// Hoy: saludo, semana, entreno del día y por qué toca.
+import { S, hoy, ui, esc, num, uni, plural, fecha, registrar, cabecera, pintar, guardar, abrir, cerrar, avisar, api, ir, accion } from '../nucleo/nucleo.js';
+import { voltear } from '../nucleo/movimiento.js';
+import { icono, monigote, palanca } from '../nucleo/dibujos.js';
+import { EJ, LUGARES, MUSCULOS } from '../datos/datos.js';
+import { RETOS } from '../datos/programas.js';
+import * as L from '../logica/logica.js';
+import * as P from '../logica/plan.js';
+
+export const saludo = () => `${S.perfil.sexo === 'm' ? 'Bienvenida' : 'Bienvenido'}${S.perfil.nombre ? `, ${esc(S.perfil.nombre)}` : ''}`;
+// Lo elegido solo para hoy; mañana se empieza de cero
+export function soloHoy(cambio) {
+  const dia = L.clave(Date.now());
+  S.hoy = { ...(S.hoy?.dia === dia ? S.hoy : { dia }), ...cambio }; guardar();
+}
+
+function semana() {
+  const ini = L.inicioSemana(Date.now()), dia = (t) => (new Date(t).getDay() + 6) % 7, deHoy = dia(Date.now());
+  const fuertes = new Set(S.sesiones.filter((s) => s.fecha >= ini).map((s) => dia(s.fecha))), otras = new Set(S.otras.filter((s) => s.fecha >= ini).map((s) => dia(s.fecha)));
+  const n = fuertes.size, meta = S.perfil.dias, racha = L.rachaDias(S);
+  return `<section class="placa semana-palanca" data-k="semana"><div class="fila"><h2>${n >= meta ? 'Semana cumplida' : `${n} de ${meta} entrenos`}</h2>${racha > 1 ? `<span class="fila" style="gap:6px">${icono('fuego')}<b class="num">${racha} días</b></span>` : ''}</div>
+    ${palanca(meta, Math.min(n, meta) || (n ? 0 : 0), Math.min(1, n / meta))}
+    <ul class="dias" aria-label="Días entrenados esta semana">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<li class="${fuertes.has(i) ? 'si' : otras.has(i) ? 'otra' : ''} ${i === deHoy ? 'hoy' : ''}"><i></i><span aria-hidden="true">${d}</span><span class="oculto">${fuertes.has(i) ? 'entrenado' : otras.has(i) ? 'otra actividad' : 'sin entreno'}</span></li>`).join('')}</ul></section>`;
+}
+
+const fila = (i) => {
+  const e = EJ[i.ej], s = L.sugerir(S, i.ej, i);
+  return `<li data-k="${i.ej}"><button class="item toca" data-a="ejercicio" data-x="${i.ej}">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${s.motivo}</span></span><span class="dato num">${i.series} × ${s.r}${uni(e)}</span></button></li>`;
+};
+
+const lugares = Object.keys(LUGARES);
+function entreno() {
+  const t = hoy(), hechoHoy = S.sesiones.some((s) => L.clave(s.fecha) === L.clave(Date.now()));
+  return `<section class="placa densa" id="entreno-hoy" data-k="entreno">
+    <div><h2 class="titulo-entreno">${esc(t.nombre)}</h2><p class="tenue">${hechoHoy ? 'Ya entrenaste hoy. Esto es lo que sigue: ' : ''}${plural(t.items.length, 'ejercicio', 'ejercicios')}, unos <span class="num">${P.minutos(t.items)}</span> minutos${t.programa ? `. ${esc(t.programa.nombre)}, semana ${t.programa.semana} de ${t.programa.semanas}` : ''}</p></div>
+    <div class="segmentos" style="--n:3;--i:${lugares.indexOf(S.perfil.lugar)}" role="group" aria-label="Dónde entrenas hoy">${lugares.map((l) => `<button data-a="lugar" data-x="${l}" aria-pressed="${l === S.perfil.lugar}">${LUGARES[l]}</button>`).join('')}</div>
+    ${t.motivo ? `<div class="nota"><p>${esc(t.motivo)}</p><button class="enlace" data-a="quitarAjuste">Volver al plan original</button></div>` : ''}
+    ${t.items.length ? `<ul class="lista">${t.items.map(fila).join('')}</ul><button class="boton" data-a="empezar">${icono('empezar')}${S.activa ? 'Seguir el entreno' : 'Empezar entreno'}</button>
+    <div class="opciones"><button class="ficha" data-a="hojaTiempo">${icono('reloj')}${t.limite ? `${t.limite} min` : 'Tiempo'}</button><button class="ficha" data-a="energia" aria-pressed="${t.energia === 'baja'}">Con poca energía</button><button class="ficha" data-a="hojaAjustar">${icono('coach')}Pedir un cambio</button><button class="ficha" data-a="intervalos">${icono('reloj')}Intervalos</button></div>`
+    : '<p class="nota">Con este lugar y estas molestias no queda nada para hoy. Cambia el lugar aquí arriba o revisa tus molestias en el perfil.</p>'}</section>`;
+}
+
+function razones() {
+  const t = hoy(), partes = P.reparto(t.items).slice(0, 5);
+  if (!t.items.length) return '';
+  return `<section class="placa" data-k="razones"><h2>Por qué este entreno</h2><ul class="motivos">${P.porQue(S, t).map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+    <div class="reparto num">${partes.map(([m, v]) => `<span>${MUSCULOS[m]}</span><i class="tubo" style="--v:${(v / partes[0][1]).toFixed(2)}"></i><span>${v} %</span>`).join('')}</div></section>`;
+}
+
+function plan() {
+  const p = P.programaDe(S), r = Object.entries(S.retos).map(([id, x]) => [RETOS.find((y) => y.id === id), x]).filter(([y, x]) => y && x.dias.length < y.metas.length)[0], m = S.plan.motivos;
+  return `${m.length ? `<section class="placa" data-k="revision"><h2>Lo que cambió esta semana</h2><ul class="motivos">${m.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+  ${r ? `<section class="placa" data-k="reto"><div class="fila"><h2>${esc(r[0].nombre)}</h2><span class="num fuerte">Día ${r[1].dias.length + 1} de ${r[0].metas.length}</span></div><p>Hoy: <b class="num">${num(r[0].metas[r[1].dias.length])}${r[0].unidad === 's' ? ' segundos' : ' repeticiones'}</b> de ${esc(EJ[r[0].ej].nombre.toLowerCase())}, en las series que quieras.</p>${r[1].dias.at(-1) === L.clave(Date.now()) ? '<p class="tenue">Hecho por hoy. Mañana sigue.</p>' : `<button class="boton claro" data-a="retoHecho" data-x="${r[0].id}">${icono('listo')}Marcar el día</button>`}</section>` : ''}
+  <section class="placa" data-k="programa">${p ? `<div class="fila"><h2>${esc(p.nombre)}</h2><span class="num fuerte">${p.hechas} de ${p.total}</span></div><i class="tubo menta" style="--v:${(p.hechas / p.total).toFixed(3)}"></i>${p.fin ? '<p>Terminaste el programa. Tu plan vuelve a la rotación normal.</p>' : ''}<button class="enlace" data-a="programa" data-x="${p.id}">Ver el programa</button>`
+    : `<h2>Seguir un programa</h2><p class="tenue">Tu plan rota solo. Si buscas una meta concreta, elige un programa de semanas.</p><button class="boton claro" data-a="programas">Ver programas</button>`}</section>`;
+}
+
+registrar({
+  vistas: { hoy: { html: () => cabecera(saludo(), fecha(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' })) + semana() + entreno() + razones() + plan() } },
+  acciones: {
+    programas: () => { ui.biblio = 'prog'; ir('biblioteca'); },
+    lugar: (l) => { if (l === S.perfil.lugar) return; voltear('#entreno-hoy', () => { S.perfil.lugar = l; S.perfil.equipo = S.perfil.lugares[l]; if (S.hoy) S.hoy.ajuste = null; guardar(); pintar(); }, 'Y', lugares.indexOf(l) > lugares.indexOf(S.perfil.lugar) ? 1 : -1); },
+    energia: () => { soloHoy({ energia: hoy().energia === 'baja' ? null : 'baja' }); pintar(); },
+    hojaTiempo: () => abrir('Cuánto tiempo tienes', () => `<p class="tenue">Quito series, y al final ejercicios, hasta que quepa. Solo vale para hoy.</p><div class="opciones">${[20, 30, 45, 60, 0].map((m) => `<button class="ficha" data-a="tiempo" data-x="${m}" aria-pressed="${hoy().limite === m}">${m ? `${m} minutos` : 'Sin límite'}</button>`).join('')}</div>`),
+    tiempo: (m) => { cerrar(); soloHoy({ minutos: Number(m) }); voltear('#entreno-hoy', pintar, 'X'); },
+    quitarAjuste: () => { soloHoy({ ajuste: null }); voltear('#entreno-hoy', pintar, 'Y', -1); },
+    hojaAjustar: () => {
+      if (!S.codigo) { ir('coach'); return avisar('Activa el coach para pedir cambios.'); }
+      abrir('Pedir un cambio', () => (ui.ajustando ? '<p role="status">Rehaciendo tu entreno. Tarda unos segundos.</p>' : `<form data-f="ajustar" class="pila"><label class="campo">¿Qué cambió hoy?<textarea class="texto" name="pedido" rows="3" placeholder="Tengo 20 minutos y no hay barra" required></textarea></label><button class="boton">Rehacer el entreno</button></form><div class="opciones">${['Solo tengo 25 minutos', 'Hoy no tengo barra', 'Quiero algo más suave'].map((x) => `<button class="ficha" data-a="pedirAjuste" data-x="${x}">${x}</button>`).join('')}</div>`));
+    },
+    pedirAjuste: async (pedido) => {
+      ui.ajustando = true; pintar();
+      try {
+        const items = hoy().items, r = await api('ajustar', { pedido, items, disponibles: P.disponibles(S, items), contexto: L.contextoCoach(S, hoy()) });
+        soloHoy({ ajuste: r, minutos: 0, cambios: {}, energia: null }); cerrar(); voltear('#entreno-hoy', pintar);
+      } catch (e) { avisar(e.message); } finally { ui.ajustando = false; pintar(); }
+    },
+    retoHecho: (id) => { S.retos[id].dias.push(L.clave(Date.now())); guardar(); voltear('[data-k=reto]', pintar, 'X'); },
+  },
+  formularios: { ajustar: (d) => accion('pedirAjuste', d.get('pedido')) },
+});

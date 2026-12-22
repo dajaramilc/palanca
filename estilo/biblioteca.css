@@ -1,0 +1,99 @@
+/* Biblioteca: buscador, carrusel de programas, retos y editor de rutinas */
+#bib-cuerpo, .bib-parte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.buscador .opciones .ficha .icono { width: 20px; height: 20px; }
+.activos .ficha { background: linear-gradient(180deg, #423572, #1b1636); color: #fff; }
+.resultados h2 { font-size: 21px; }
+.fila-ej { display: flex; align-items: center; gap: 8px; } .fila-ej .item { flex: 1; min-width: 0; }
+.fila-ej .cuerpo-item b { overflow-wrap: anywhere; }
+.pie-hoja { position: sticky; bottom: calc(var(--abajo) * -1 - 24px); margin: 14px -18px calc(var(--abajo) * -1 - 24px); padding: 12px 18px calc(var(--abajo) + 18px); background: rgb(246 245 252 / .96); box-shadow: 0 -1px 0 var(--linea); }
+.hoja > .contenido:has(.pie-hoja) { scroll-padding-bottom: 100px; }
+.hoja h3 + .opciones { margin-top: 8px; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .dos .texto { min-width: 0; }
+.rotulo { font-size: 17px; font-weight: 650; font-stretch: 100%; margin-bottom: 8px; padding: 0; }
+
+/* Carrusel: la del centro de frente y las vecinas giradas según --d, que calcula la vista al desplazar */
+.tira { display: flex; gap: 8px; overflow-x: auto; margin: 0 -14px; padding: 2px 14px 6px; scrollbar-width: none; }
+.tira .ficha { flex: none; }
+.carrusel { --ancho: min(252px, 70vw); position: relative; display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -14px; padding: 12px calc(50% - var(--ancho) / 2) 30px; scrollbar-width: none; }
+.carrusel::-webkit-scrollbar, .tira::-webkit-scrollbar { display: none; }
+.carrusel > li { flex: none; width: var(--ancho); scroll-snap-align: center; z-index: calc(10 - var(--a, 0) * 5); transform: perspective(900px) translateX(calc(var(--d, 0) * -14px)) translateZ(calc(var(--a, 0) * -90px)) rotateY(calc(var(--d, 0) * -34deg)); }
+@media (prefers-reduced-motion: reduce) { .carrusel > li { transform: none; } }
+[data-movimiento='suave'] .carrusel > li { transform: none; }
+.prog { display: grid; width: 100%; height: 344px; padding: 20px; border-radius: var(--radio); text-align: left; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 8px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 18px 26px -18px rgb(27 22 54 / .7); }
+.prog > * { grid-column: 1 / -1; min-width: 0; }
+.prog-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 650; } .prog-meta b { color: var(--menta-texto); font-weight: 800; }
+.prog-nombre { font-size: 34px; font-weight: 850; font-stretch: 76%; line-height: 1; text-wrap: balance; word-spacing: .07em; }
+.prog .monigote { width: 126px; height: 126px; align-self: center; justify-self: center; }
+.prog-cifras { display: flex; gap: 18px; font-weight: 600; font-size: 15px; } .prog-cifras b { font-size: 30px; font-weight: 850; font-stretch: 80%; }
+.prog-equipo { font-size: 14px; line-height: 1.3; font-weight: 600; }
+/* Fuerza: acero oscuro, nombre enorme y el dibujo en la esquina */
+.prog-fuerza { background: linear-gradient(165deg, #44367a, #1b1636); color: #fff; } .prog-fuerza .prog-nombre { font-size: 42px; font-stretch: 68%; }
+.prog-fuerza .monigote { justify-self: end; width: 144px; height: 144px; }
+.prog-fuerza .prog-meta b, .prog-musculo .prog-meta b { color: #9ff3df; }
+.prog-fuerza .monigote .cuerpo path, .prog-musculo .monigote .cuerpo path { stroke: #fff; } .prog-fuerza .monigote circle, .prog-musculo .monigote circle { fill: #fff; }
+/* Músculo: morado, las semanas mandan */
+.prog-musculo { background: linear-gradient(165deg, #7f4de6, #4a19a8); color: #fff; grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+.prog-musculo .prog-meta { order: -2; } .prog-musculo .monigote { order: -1; width: 128px; height: 128px; }
+.prog-musculo .prog-cifras { align-items: baseline; justify-content: space-between; } .prog-musculo .prog-cifras > :first-child b { font-size: 68px; line-height: 1; }
+/* Habilidad: vidrio claro, el gesto en grande y el nombre debajo */
+.prog-habilidades { background: linear-gradient(170deg, #fff, #e4dcf8); text-align: center; grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+.prog-habilidades .monigote { order: -1; width: 160px; height: 160px; } .prog-habilidades .prog-meta { order: -2; justify-content: center; } .prog-habilidades .prog-cifras { justify-content: center; }
+/* Salud: menta suave, el dibujo dentro de un disco */
+.prog-salud { background: linear-gradient(170deg, #e6fbf5, #b9ecdf); }
+.prog-salud .monigote { justify-self: start; width: 128px; height: 128px; padding: 12px; border-radius: 50%; background: rgb(255 255 255 / .75); box-shadow: inset 0 2px 8px rgb(8 102 79 / .2); }
+.pasar { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: -18px; }
+.pasar p { padding: 6px 16px; border-radius: 14px; font-weight: 700; }
+
+/* Retos: 21 discos en fila */
+.discos { display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); gap: 2px; }
+.discos li { aspect-ratio: 1 / 2.6; border-radius: 4px; background: rgb(255 255 255 / .2); transition: transform .6s var(--llega), background-color .3s; }
+.discos .hecho { background: linear-gradient(180deg, #86ecd6, #17c3a0); transform: scaleY(1.15); }
+.discos .toca { background: #fff; transform: scaleY(1.3); }
+.completo .discos li { background: var(--morado); }
+.reto .enlace { color: inherit; font-weight: 600; justify-self: start; }
+
+/* Ficha de programa */
+.cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.cifras > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; background: rgb(255 255 255 / .7); border-radius: var(--radio-m); padding: 10px 4px; }
+.cifras dt { font-size: 13px; line-height: 1.2; color: var(--tenue); } .cifras dd { font-size: 34px; font-weight: 850; font-stretch: 78%; line-height: 1.1; }
+.hoja-prog summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 0; font-weight: 650; list-style: none; }
+.hoja-prog summary::-webkit-details-marker { display: none; }
+.hoja-prog summary::before { content: ''; width: 8px; height: 8px; flex: none; margin: 0 4px 0 2px; border: solid var(--morado); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); transition: transform .35s var(--llega); }
+.hoja-prog details[open] > summary::before { transform: rotate(135deg); }
+.hoja-prog summary span { flex: 1; } .hoja-prog summary b { font-size: 14px; color: var(--tenue); } .hoja-prog summary .toca-ya { color: var(--menta-texto); }
+.hoja-prog .semana { border-top: 1px solid var(--linea); } .hoja-prog .semana > summary { font-size: 18px; font-weight: 750; }
+.hoja-prog .semana > details { padding-left: 14px; }
+.hoja-prog details[open] > :not(summary) { animation: desplegar .4s var(--llega) backwards; transform-origin: 50% 0; }
+@keyframes desplegar { from { opacity: 0; transform: perspective(700px) rotateX(-50deg); } }
+
+/* Rutinas */
+.rutina h2 { overflow-wrap: anywhere; }
+.rutina .monos { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; } .monos .monigote { width: 40px; height: 40px; } .monos span { font-weight: 700; }
+.acciones { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }
+.bib-parte > .rutina:not(.primera) { border-radius: var(--radio-m); }
+.vacia { text-align: center; } .vacia .monigote { width: 130px; height: 130px; margin-inline: auto; }
+.editor > li { position: relative; display: grid; gap: 10px; padding: 12px; margin-bottom: 10px; border-radius: var(--radio-m); background: rgb(255 255 255 / .82); box-shadow: inset 0 0 0 1px rgb(27 22 54 / .1); }
+.editor .cabeza { display: flex; align-items: center; gap: 12px; } .editor .cabeza .cuerpo-item { min-width: 0; } .editor b { line-height: 1.2; } .editor .cabeza span span, .editor .cabeza b { display: block; }
+.asa { touch-action: none; cursor: grab; }
+.arrastrando > li { transition: transform .25s var(--llega); }
+.arrastrando > .en-mano { z-index: 2; transition: none; box-shadow: 0 16px 28px -12px rgb(27 22 54 / .6), inset 0 0 0 2px var(--morado); }
+.pasos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.paso { display: grid; gap: 4px; align-content: space-between; text-align: center; font-size: 14px; line-height: 1.2; color: var(--tenue); }
+.paso > div { display: flex; align-items: center; justify-content: space-between; gap: 4px; } .paso b { font-size: 21px; color: var(--tinta); }
+.paso .redondo { width: 44px; height: 44px; }
+.orden { display: flex; align-items: center; gap: 10px; } .orden .enlace { margin-left: auto; }
+.orden .arriba .icono { transform: rotate(180deg); } .orden :disabled { opacity: .35; }
+.marca { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--morado-texto); box-shadow: inset 0 0 0 1.5px rgb(84 32 184 / .35); transition: transform .45s var(--llega), background-color .2s; }
+[aria-pressed='true'] > .marca { background: var(--morado); color: #fff; transform: rotateY(360deg); }
+/* Con una hoja abierta la página se inclina (base.css) y una lista larga queda más ancha que el teléfono: se recorta */
+main:has(#bib-cuerpo) { overflow-x: clip; }
+/* El dibujo cede alto antes que el nombre: con dos líneas largas no se pisan */
+.prog { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+.prog .monigote { min-height: 0; max-height: 100%; }
+.prog-musculo .monigote, .prog-habilidades .monigote { height: 100%; }
+.prog-fuerza .monigote, .prog-salud .monigote { height: 100%; }
+.prog-fuerza .monigote { max-height: 144px; } .prog-musculo .monigote { max-height: 126px; } .prog-habilidades .monigote { max-height: 160px; }
+.prog-salud .monigote { max-height: 128px; width: auto; aspect-ratio: 1; }
+.prog-musculo, .prog-habilidades { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+.prog-cifras span { white-space: nowrap; }
+.prog-musculo .prog-cifras > :first-child b { font-size: min(68px, 17vw); }

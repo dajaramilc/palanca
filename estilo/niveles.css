@@ -1,0 +1,85 @@
+/* Niveles. Las clases niv- son de esta pantalla; lo demás sale de base.css y piezas.css */
+
+/* Rango total: la placa oscura manda. El nombre va enorme y su ancho lo marca el puntaje (en línea) */
+.niv-total { padding: 22px 20px 20px; }
+.niv-cima { display: flex; align-items: center; gap: 18px; }
+.niv-sello { flex: none; }
+.niv-cifra { min-width: 0; display: grid; gap: 2px; }
+.niv-cifra > .num { font-size: 56px; font-weight: 800; font-stretch: 84%; line-height: 1; }
+.niv-muesca { font-size: 26px; font-weight: 800; font-stretch: 88%; line-height: 1.1; }
+.niv-total .tubo { background: rgb(255 255 255 / .16); }
+.niv-nombre { margin-top: 22px; font-size: clamp(40px, 13vw, 66px); font-weight: 900; line-height: .95; letter-spacing: -.01em; }
+.niv-camino { margin-top: 14px; }
+.niv-camino .fila { margin-top: 8px; font-size: 15px; }
+.niv-frase { margin-top: 14px; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.niv-titulo-vacio { margin-top: 16px; font-size: 30px; font-stretch: 88%; }
+
+/* El cuerpo: el mapa y, debajo, la clave de colores */
+.niv-cuerpo .cuerpo-gira { max-width: 200px; }
+.niv-claves { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.niv-claves li { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+
+/* Los seis grupos: fila compacta con insignia chica y tubo */
+.niv-grupo { display: flex; align-items: center; gap: 14px; padding: 13px 0; }
+.niv-grupo-texto { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.niv-grupo-texto > .fila > :last-child { margin-left: auto; text-align: right; }
+.niv-grupo .tubo { height: 12px; }
+.niv-adelante { color: var(--menta-texto); font-weight: 750; }
+
+/* Palancas: nombre, paso actual y el dibujo a la derecha */
+.niv-fila-palanca { min-height: 76px; }
+.niv-meta { display: block; margin-top: 4px; font-size: 14px; font-weight: 750; color: var(--morado-texto); }
+.niv-mini { flex: none; width: 118px; }
+
+/* Calculadora: placa morada con los campos y el resultado en un pozo de vidrio */
+.niv-calc .campo { color: #fff; }
+.niv-calc .texto { color: var(--tinta); }
+.niv-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.niv-pozo { display: flex; align-items: center; gap: 16px; min-height: 108px; padding: 14px 16px; border-radius: var(--radio-m); background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .24); }
+.niv-pozo > div { min-width: 0; display: grid; gap: 4px; }
+.niv-rango-calc { font-size: 26px; font-stretch: 90%; font-weight: 800; line-height: 1.05; }
+
+/* Tú contra ti: dos marcas sobre el mismo tubo, la de hace unas semanas y la de hoy */
+.niv-leyenda { margin-top: 14px; font-size: 15px; }
+.niv-clave { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.niv-clave.antes { background: #fff; box-shadow: inset 0 0 0 2px var(--tinta); }
+.niv-clave.ahora { background: var(--tinta); }
+.niv-vs { padding: 14px 0 12px; }
+.niv-vs > .fila { margin-bottom: 8px; }
+.niv-vs > .chico { margin-top: 10px; }
+.niv-doble { position: relative; padding: 9px 0; }
+.niv-marca { position: absolute; top: 0; bottom: 0; width: 6px; border-radius: 3px; }
+.niv-marca.antes { left: calc(var(--antes) * 100% - 3px); background: #fff; box-shadow: 0 0 0 2px var(--tinta); }
+.niv-marca.ahora { left: calc(var(--ahora) * 100% - 3px); background: var(--tinta); box-shadow: 0 0 0 2px #fff; }
+.niv-doble.sin-antes .antes, .niv-doble.sin-ahora .ahora { display: none; }
+
+/* En modo ligero (equipos lentos) base.css da vidrio claro a todas las placas. Estas dos siguen oscuras para que el texto blanco se lea */
+[data-ligero] .placa.niv-total { background: linear-gradient(168deg, rgb(58 47 104), rgb(27 22 54)); }
+[data-ligero] .placa.niv-calc { background: linear-gradient(168deg, rgb(133 82 238), rgb(84 32 184)); }
+
+.niv-nota { padding: 16px 20px; }
+.niv-nota p { color: var(--tenue); }
+.niv-fallo h2 { color: var(--rojo); }
+
+/* Hojas de un músculo y de una palanca */
+.niv-hoja-cima { display: flex; align-items: center; gap: 16px; }
+.niv-hoja-cima > div { min-width: 0; display: grid; gap: 4px; }
+.niv-rango-hoja { font-size: clamp(38px, 12vw, 50px); font-weight: 900; line-height: 1; letter-spacing: -.01em; }
+.niv-cifra-hoja { font-size: 30px; font-weight: 800; font-stretch: 84%; line-height: 1; color: var(--morado-texto); }
+.niv-palanca-grande { margin: 4px 0 6px; }
+.niv-paso { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 12px 0; }
+.niv-paso > .monigote { grid-row: span 2; }
+.niv-paso-texto { min-width: 0; display: grid; gap: 3px; }
+.niv-paso-texto > b { font-size: 17px; line-height: 1.2; }
+.niv-estado { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--tenue); }
+.niv-estado .icono { width: 18px; height: 18px; stroke-width: 2.6; }
+.niv-paso > .enlace { grid-column: 2; justify-self: start; }
+.niv-paso.aqui { padding-inline: 10px; border-radius: var(--radio-s); background: rgb(107 47 217 / .09); }
+.niv-paso.aqui .niv-estado { color: var(--morado-texto); }
+.niv-paso.dominado .niv-estado { color: var(--menta-texto); }
+.niv-paso.despues > .monigote { opacity: .45; }
+
+@media (max-width: 340px) {
+  .niv-cima { gap: 12px; }
+  .niv-campos { grid-template-columns: minmax(0, 1fr); }
+}
