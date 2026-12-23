@@ -19,16 +19,17 @@ import './vistas/coach.js';
 import './vistas/tarjetas.js';
 import { instalar } from './nucleo/instalar.js';
 import { iniciarAvisos } from './nucleo/avisos.js';
-import { iniciarCuenta } from './nucleo/cuenta.js';
+import { iniciarCuenta, pedirCuenta } from './nucleo/cuenta.js';
 import { saludar } from './vistas/bienvenida.js';
 
 if (S.ajustes.movimiento === 'suave') document.documentElement.dataset.movimiento = 'suave';
 if (S.perfil && S.plan.semana !== inicioSemana(Date.now())) { S.plan = revisar(S); guardar(); }
 // Los atajos del icono abren una pantalla concreta: ?ir=entreno, comida o progreso
 const pedida = new URLSearchParams(location.search).get('ir'), atajo = { entreno: 'hoy', comida: 'comida', progreso: 'progreso' }[pedida];
-ir(!S.perfil ? 'inicio' : S.activa ? 'entreno' : atajo || 'hoy', null, S.perfil && !S.activa ? null : 'cuelga');
+const pide = pedirCuenta();
+ir(pide ? 'entrada' : !S.perfil ? 'inicio' : S.activa ? 'entreno' : atajo || 'hoy', null, S.perfil && !S.activa ? null : 'cuelga');
 if (pedida) history.replaceState(null, '', location.pathname);
-saludar();
+if (!pide) saludar();
 instalar(avisar);
 iniciarAvisos(iniciarCuenta());
 navigator.storage?.persist?.();

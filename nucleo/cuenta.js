@@ -33,6 +33,13 @@ export function bloqueEntrar(sinCuenta = false) {
     ${sinCuenta ? '<button type="button" class="enlace" data-a="cuentaSin">Seguir sin cuenta</button>' : ''}`;
 }
 
+let preguntando = true; // hasta que el servidor diga si hay Google
+export const comprobando = () => preguntando;
+// La cuenta se pide al abrir hasta que entres o elijas seguir sin ella. Con datos ya guardados, solo si se sabe que hay Google
+export const pedirCuenta = () => { const c = leerCuenta(); return !c.sesion && !c.sinCuenta && !S.activa && (c.disponible ?? !S.perfil); };
+// Sale de la pantalla de entrada cuando ya no hay nada que pedir
+function pasarEntrada() { if (vista === 'entrada' && !pedirCuenta()) ir(S.perfil ? 'hoy' : 'inicio', null, 'cuelga'); }
+
 const redibujar = () => { if (vista) pintar(); };
 // Al volver de Google con la app instalada: el campo del número a la vista, en la pantalla o en su hoja
 function mostrarNumero() {
@@ -151,7 +158,11 @@ export function iniciarCuenta() {
   window.addEventListener('pageshow', volvio);
   window.addEventListener('focus', volvio);
   // La primera pasada: las notificaciones la esperan para no mandar datos más viejos que los de la nube
-  return consultar().then(sincronizar).then(mostrarNumero);
+  return consultar().then(() => {
+    preguntando = false;
+    if (leerCuenta().disponible === undefined && vista === 'entrada') ir(S.perfil ? 'hoy' : 'inicio', null, 'cuelga'); // sin internet: se pide la próxima vez
+    redibujar();
+  }).then(sincronizar).then(() => { pasarEntrada(); mostrarNumero(); });
 }
 
 export async function canjear(numero) {
@@ -162,10 +173,12 @@ export async function canjear(numero) {
     throw e;
   }
   localStorage.removeItem(CANJE);
+  anotarCuenta({ sinCuenta: false });
   cerrar();
   await consultar();
   avisar(RESULTADOS.entraste);
   await sincronizar();
+  pasarEntrada();
 }
 
 // Olvida todo lo de la copia en este teléfono
@@ -189,6 +202,7 @@ export async function salir() {
   await libre();
   await api('cuenta/salir', {}, 15000);
   olvidar();
+  anotarCuenta({ sinCuenta: true }); // salió a propósito: no se le vuelve a pedir al abrir
 }
 
 // Una acción con su error a la vista
@@ -221,7 +235,7 @@ registrar({
       if ($('#hoja h2')?.textContent === TITULO_CANJE) volver();
       redibujar();
     },
-    cuentaSin: () => { anotarCuenta({ sinCuenta: true }); redibujar(); },
+    cuentaSin: () => { if (!leerCuenta().sesion) anotarCuenta({ sinCuenta: true }); pasarEntrada(); redibujar(); },
     cuentaCopiar: () => hacer(async () => {
       await libre();
       anotarCuenta({ pausada: false, explicita: true });

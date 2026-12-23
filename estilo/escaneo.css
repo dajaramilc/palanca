@@ -36,8 +36,8 @@
 .esc-falla { position: absolute; inset: 0; display: grid; align-content: center; gap: 14px; padding: 24px; text-align: center; overflow-y: auto; }
 .esc-mandos { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .esc-mandos .boton { flex: 1 1 140px; width: auto; padding-inline: 10px; font-size: 16px; white-space: nowrap; }
-.esc-mandos .boton.claro, .esc-falla .boton.claro { background: linear-gradient(180deg, #fff, #ebe8f8); }
-.esc-mandos .boton[aria-pressed='true'] { background: #fff; color: var(--rojo); }
+.esc-mandos .boton.claro, .esc-falla .boton.claro { background: linear-gradient(180deg, rgb(var(--capa-luz)), #ebe8f8); }
+.esc-mandos .boton[aria-pressed='true'] { background: #fff; color: #a8243a; }
 .esc-mandos .enlace { color: #d3bfff; flex-basis: 100%; justify-content: center; }
 .esc-aviso { flex-basis: 100%; text-align: center; font-weight: 600; }
 
@@ -95,8 +95,8 @@
 .esc-lados li { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 2px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--linea); font-weight: 600; }
 .esc-lados li > span:last-child { grid-column: 1 / -1; font-weight: 450; color: var(--tenue); }
 /* Riel con la marca corrida hacia el lado que sale mayor */
-.esc-lados i { position: relative; height: 8px; border-radius: 4px; background: rgb(27 22 54 / .13); box-shadow: inset 0 1px 2px rgb(27 22 54 / .2); }
-.esc-lados i::after { content: ''; position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; margin-left: -1px; background: rgb(27 22 54 / .35); }
+.esc-lados i { position: relative; height: 8px; border-radius: 4px; background: rgb(var(--raya) / .13); box-shadow: inset 0 1px 2px rgb(var(--sombra) / .2); }
+.esc-lados i::after { content: ''; position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; margin-left: -1px; background: rgb(var(--raya) / .35); }
 .esc-lados i b { position: absolute; z-index: 1; left: calc(50% - 7px); top: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--morado); transform: translateX(calc(var(--d) * -33px)); transition: transform .7s var(--llega); }
 
 /* Comparar: la foto de antes se recorta encima de la de después */

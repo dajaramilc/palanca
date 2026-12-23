@@ -42,15 +42,15 @@
 /* Tú contra ti: dos marcas sobre el mismo tubo, la de hace unas semanas y la de hoy */
 .niv-leyenda { margin-top: 14px; font-size: 15px; }
 .niv-clave { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
-.niv-clave.antes { background: #fff; box-shadow: inset 0 0 0 2px var(--tinta); }
+.niv-clave.antes { background: rgb(var(--capa-luz)); box-shadow: inset 0 0 0 2px var(--tinta); }
 .niv-clave.ahora { background: var(--tinta); }
 .niv-vs { padding: 14px 0 12px; }
 .niv-vs > .fila { margin-bottom: 8px; }
 .niv-vs > .chico { margin-top: 10px; }
 .niv-doble { position: relative; padding: 9px 0; }
 .niv-marca { position: absolute; top: 0; bottom: 0; width: 6px; border-radius: 3px; }
-.niv-marca.antes { left: calc(var(--antes) * 100% - 3px); background: #fff; box-shadow: 0 0 0 2px var(--tinta); }
-.niv-marca.ahora { left: calc(var(--ahora) * 100% - 3px); background: var(--tinta); box-shadow: 0 0 0 2px #fff; }
+.niv-marca.antes { left: calc(var(--antes) * 100% - 3px); background: rgb(var(--capa-luz)); box-shadow: 0 0 0 2px var(--tinta); }
+.niv-marca.ahora { left: calc(var(--ahora) * 100% - 3px); background: var(--tinta); box-shadow: 0 0 0 2px var(--anillo-lleno); }
 .niv-doble.sin-antes .antes, .niv-doble.sin-ahora .ahora { display: none; }
 
 /* En modo ligero (equipos lentos) base.css da vidrio claro a todas las placas. Estas dos siguen oscuras para que el texto blanco se lea */
@@ -74,7 +74,7 @@
 .niv-estado { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--tenue); }
 .niv-estado .icono { width: 18px; height: 18px; stroke-width: 2.6; }
 .niv-paso > .enlace { grid-column: 2; justify-self: start; }
-.niv-paso.aqui { padding-inline: 10px; border-radius: var(--radio-s); background: rgb(107 47 217 / .09); }
+.niv-paso.aqui { padding-inline: 10px; border-radius: var(--radio-s); background: rgb(var(--lila) / .09); }
 .niv-paso.aqui .niv-estado { color: var(--morado-texto); }
 .niv-paso.dominado .niv-estado { color: var(--menta-texto); }
 .niv-paso.despues > .monigote { opacity: .45; }

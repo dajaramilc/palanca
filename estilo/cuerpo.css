@@ -1,6 +1,6 @@
 /* Al inclinar una página tan alta, su extremo ensancha la ventana de la hoja. */
 .con-hoja .pagina:has(> .scan-cuerpo) { transform: perspective(1200px) translateZ(-80px); }
-[data-ligero] .placa.scan-cuerpo { background: var(--tinta); }
+[data-ligero] .placa.scan-cuerpo { background: #1b1636; }
 .scan-cuerpo h2 { font-size: clamp(30px, 9vw, 42px); font-stretch: 80%; }
 .scan-cuerpo .enlace { color: inherit; display: flex; margin: 10px auto -8px; }
 .scan-cuerpo .fila { border-top: 1px solid var(--linea); padding-block: 5px; }
@@ -33,7 +33,7 @@
 [data-k="estimaciones"] li p { margin-top: 4px; }
 [data-k="estimaciones"] .opciones { gap: 0 16px; font-size: 15px; }
 [data-k="fotos-cuerpo"] .fila .boton { flex: 1; padding-inline: 6px; }
-.foto-cuerpo { display: grid; position: relative; place-items: center; background: var(--tinta); color: var(--magnesia); border-radius: var(--radio-m); overflow: hidden; text-align: center; font-size: 14px; }
+.foto-cuerpo { display: grid; position: relative; place-items: center; background: #1b1636; color: #fff; border-radius: var(--radio-m); overflow: hidden; text-align: center; font-size: 14px; }
 .foto-cuerpo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .foto-cuerpo [hidden] { display: none; }
 #fotos-cuerpo .foto-cuerpo { width: 25%; aspect-ratio: 3 / 4; flex: none; }

@@ -38,7 +38,7 @@ function descanso() {
     ${lados('descanso')}<div class="reposo-cuerpo">${cuerpo('descanso', { accion: 'musculo', color: (m) => S.sesiones.length ? tono(r[m]) : null, etiqueta: (m) => S.sesiones.length ? `${MUSCULOS[m]}, ${porcentaje(m)} de recuperación` : MUSCULOS[m] })}
     <div>${faltan.length ? `<h3>Hasta el 90 %</h3><ul class="lista">${faltan.map((m) => `<li data-k="${m}"><button class="toca" data-a="musculo" data-x="${m}">${MUSCULOS[m]}<span class="fila num"><b>${porcentaje(m)}</b><span>${r[m] === 0 ? '≥ ' : ''}${horasPara(r[m])} h</span></span></button></li>`).join('')}</ul>` : `<p>${S.sesiones.length ? 'Todos los músculos están al 90 % o más.' : 'Registra un entreno para ver tu recuperación.'}</p>`}
     <p class="tenue chico">Toca un músculo para ver su ficha.</p></div></div>
-    ${S.sesiones.length ? '<p class="chico tenue">Cuanto más oscuro el morado, mayor la recuperación.</p>' : ''}</section>`;
+    ${S.sesiones.length ? '<p class="chico tenue">Cuanto más intenso el morado, mayor la recuperación.</p>' : ''}</section>`;
 }
 
 const campoKg = (titulo, valor) => `<label class="campo">${titulo} (kg)<input class="texto num" name="kg" inputmode="decimal" required value="${valor ? num(valor, 2) : ''}"></label>`;

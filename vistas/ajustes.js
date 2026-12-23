@@ -89,6 +89,13 @@ function movimiento() {
     <p class="tenue chico">Si tu teléfono ya pide menos movimiento, la app lo respeta aunque elijas Completo.</p>`;
 }
 
+const TEMAS = { auto: 'Automático', claro: 'Claro', oscuro: 'Oscuro' };
+function tema() {
+  const t = window.palancaTema.leer(), ks = Object.keys(TEMAS);
+  return `<p>Automático sigue el modo de tu iPhone.</p>
+    <div class="segmentos" style="--n:3;--i:${ks.indexOf(t)}" role="group" aria-label="Apariencia">${ks.map((k) => `<button type="button" data-a="ajTema" data-x="${k}" aria-pressed="${k === t}">${TEMAS[k]}</button>`).join('')}</div>`;
+}
+
 function coach() {
   let bloque;
   if (ui.ajCoachOcupado) bloque = '<p class="nota" role="status">Comprobando el código.</p>';
@@ -213,6 +220,7 @@ const GRUPOS = {
   datos: ['Datos personales', () => `${p().nombre || 'Sin nombre'}, ${p().sexo === 'm' ? 'mujer' : 'hombre'}`, datos],
   plan: ['Plan', resumenPlan, plan],
   entreno: ['Entreno', () => 'Sonido, voz, esfuerzo y puntajes', entreno],
+  tema: ['Apariencia', () => TEMAS[window.palancaTema.leer()], tema],
   movimiento: ['Movimiento', () => (S.ajustes.movimiento === 'suave' ? 'Suave, sin giros' : 'Completo'), movimiento],
   coach: ['Coach', () => (hayAcceso() ? 'Activo en este teléfono' : 'Sin activar'), coach],
   cuenta: ['Cuenta', () => (C.cuenta().sesion ? C.cuenta().correo || 'Sesión abierta' : 'Sin entrar'), grupoCuenta],
@@ -337,7 +345,7 @@ registrar({
         if (!S.perfil) return `${cabeceraAjustes('Perfil y ajustes', '', 'hoy')}<section class="placa" data-k="sin-perfil"><h2>Todavía no tienes plan</h2><p class="tenue">Completa el primer uso para crear tu perfil y tu plan.</p><button type="button" class="boton" data-a="ir" data-x="inicio">Crear mi plan</button></section>`;
         return `${cabeceraAjustes('Perfil y ajustes', 'Tus datos, tu plan y lo que guarda este teléfono.', 'hoy')}
           <section class="placa morada" data-k="yo"><h2>${esc(p().nombre || 'Sin nombre todavía')}</h2><p>${esc(resumenPlan())}</p></section>
-          ${bloque('Perfil y plan', ['datos', 'plan', ...(C.cuenta().disponible ? ['cuenta'] : [])], 'b1')}${bloque('Uso de la app', ['entreno', 'movimiento', 'coach', 'avisos'], 'b2')}${bloque('Información', ['copia', 'privacidad', 'acerca'], 'b3')}`;
+          ${bloque('Perfil y plan', ['datos', 'plan', ...(C.cuenta().disponible ? ['cuenta'] : [])], 'b1')}${bloque('Uso de la app', ['entreno', 'tema', 'movimiento', 'coach', 'avisos'], 'b2')}${bloque('Información', ['copia', 'privacidad', 'acerca'], 'b3')}`;
       },
     },
   },
@@ -354,6 +362,7 @@ registrar({
     ajZona: (z) => cambiarPlan(() => alternar(S.perfil.molestias, z)),
     ajMusculo: (m) => cambiarPlan(() => alternar(S.perfil.prioridad, m, MAXIMO)),
     ajMeta: (f) => cambiarPlan(() => alternar(S.perfil.metas, f, MAXIMO)),
+    ajTema: (t) => { window.palancaTema.poner(t); pintar(); },
     ajMovimiento: (v) => { S.ajustes.movimiento = v; document.documentElement.dataset.movimiento = v; guardar(); pintar(); },
     ajCoachQuitar: async () => {
       const habia = A.activas();
