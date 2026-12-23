@@ -60,7 +60,7 @@ A photo is not a scale: the app shows a range. Formulas are in [docs/nutricion.m
 ### Progress
 
 - Calendar, streaks that survive rest days, records, volume per muscle, achievements, year in review and share cards.
-- Imports from Hevy and Strong (CSV). Exports CSV and a full backup.
+- Imports workouts from Hevy and Strong (CSV), and meals and weight from MyFitnessPal (ZIP or CSV). Exports CSV and a full backup.
 
 ### Coach
 

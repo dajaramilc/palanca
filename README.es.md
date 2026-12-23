@@ -60,7 +60,7 @@ Una foto no es una báscula: la app muestra un rango. Las fórmulas están en [d
 ### Progreso
 
 - Calendario, rachas que aguantan descansos, récords, volumen por músculo, logros, resumen del año y tarjetas para compartir.
-- Importa de Hevy y Strong (CSV). Exporta a CSV y hace una copia completa.
+- Importa entrenos de Hevy y Strong (CSV), y comidas y peso de MyFitnessPal (ZIP o CSV). Exporta a CSV y hace una copia completa.
 
 ### Coach
 

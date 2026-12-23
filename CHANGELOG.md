@@ -6,6 +6,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ### Added
 
+- Traer comidas y peso de MyFitnessPal desde el ZIP o el CSV que exporta, con vista previa y deshacer.
 - Modo calistenia o gym: se elige al empezar y se cambia desde Hoy o Ajustes. El de gym arma de 2 a 6 días con máquinas, poleas, barra y mancuernas.
 - 40 ejercicios más (356 en total), casi todos de gimnasio, con su maniquí.
 - Apariencia «Dark plus»: negro puro con detalles morados.

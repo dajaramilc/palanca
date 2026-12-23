@@ -5,6 +5,7 @@ import { EJ, EQUIPO, FAMILIAS, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.j
 import { clave, estadoInicial } from '../logica/logica.js';
 import { BASE, MODOS, ponerModo } from '../logica/plan.js';
 import { exportarCSV, importar } from '../logica/importar.js';
+import { leerMFP, nuevoDeMFP, textosDe } from '../logica/mfp.js';
 import { crearICS, NOMBRES_DIA } from '../logica/recordatorio.js';
 import * as A from '../nucleo/avisos.js';
 import * as C from '../nucleo/cuenta.js';
@@ -175,6 +176,8 @@ function copia() {
     <p class="tenue chico">La copia no lleva el código del coach.</p>
     <h3>Entrenos de Hevy o Strong</h3><p class="tenue">Elige el CSV que exporta la otra app. Antes de guardar verás qué entra.</p>
     <button type="button" class="boton claro" data-a="ajImportar">Importar un CSV</button>
+    <h3>Comidas y peso de MyFitnessPal</h3><p class="tenue">Elige el archivo que te manda al correo. Antes de guardar verás qué entra.</p>
+    <button type="button" class="boton claro" data-a="ajMFP">Traer de MyFitnessPal</button>
     <h3>Exportar entrenos</h3><p class="tenue">${n ? `${plural(n, 'entreno', 'entrenos')} listos para un CSV con una fila por serie.` : 'Todavía no hay entrenos para exportar.'}</p>
     <button type="button" class="boton claro" data-a="ajCsv">Exportar CSV</button>
     <h3>Borrar todo</h3><p class="tenue">Borra entrenos, perfil, pesos, medidas, notas y fotos de este teléfono. No hay vuelta atrás.</p>
@@ -321,6 +324,36 @@ function confirmarImport() {
   avisar(`Listo. Entraron ${plural(nuevas.length, 'entreno', 'entrenos')}.`);
 }
 
+/* ---------- MyFitnessPal ---------- */
+function leerParaMFP(textos, libras) {
+  try { return { textos, res: leerMFP(textos, { libras }) }; } catch (e) { return { textos, error: e.message }; }
+}
+function mfpHoja() {
+  const m = ui.ajMFP, elegir = (t, clase = 'boton') => `<button type="button" class="${clase}" data-a="ajElegirMFP">${t}</button>`;
+  if (!m) return `<ol class="pila"><li>En MyFitnessPal, exporta tus datos. Ellos lo ofrecen con la suscripción Premium.</li><li>Te mandan un ZIP al correo. Guárdalo en tu teléfono.</li><li>Elígelo aquí. No hace falta abrirlo.</li></ol>
+    <p class="tenue">Entran los totales de cada comida y tu peso, hasta dos años atrás. MyFitnessPal no incluye la lista de alimentos. El archivo se lee en tu teléfono.</p>${elegir('Elegir archivo')}`;
+  if (m.error) return `<p class="nota" role="alert">${esc(m.error)}</p>${elegir('Elegir otro archivo')}`;
+  const { res } = m, n = nuevoDeMFP(S, res), dias = new Set(n.comidas.map((r) => r.dia)).size, hay = n.comidas.length + n.pesos.length;
+  const f = (t) => fecha(t, { day: 'numeric', month: 'long', year: 'numeric' }), todo = [...n.comidas, ...n.pesos].map((x) => x.t).sort((a, b) => a - b), kg = n.pesos.map((x) => x.kg);
+  return `${hay ? `<p>Entre el ${f(todo[0])} y el ${f(todo.at(-1))}:</p><ul class="lista">
+      ${n.comidas.length ? `<li><div class="item"><span class="cuerpo-item"><b>Comidas</b><span class="tenue">En ${plural(dias, 'día', 'días')}</span></span><span class="dato num">${n.comidas.length}</span></div></li>` : ''}
+      ${kg.length ? `<li><div class="item"><span class="cuerpo-item"><b>Pesos</b><span class="tenue">De ${num(Math.min(...kg), 1)} a ${num(Math.max(...kg), 1)} kg</span></span><span class="dato num">${kg.length}</span></div></li>` : ''}</ul>` : '<p>No hay nada nuevo en este archivo.</p>'}
+    ${res.pesos.length ? `<label class="interruptor"><span>Mi peso está en libras<small>El archivo no dice la unidad. Revisa que los kilos de arriba sean los tuyos.</small></span><input type="checkbox" data-c="ajMFPLibras" ${ui.ajMFPLibras ? 'checked' : ''}><i></i></label>` : ''}
+    ${n.diasAnotados ? `<p class="tenue">${plural(n.diasAnotados, 'día ya tenía', 'días ya tenían')} comidas anotadas en Palanca. Se quedan como están, para no sumar dos veces.</p>` : ''}
+    ${res.viejas ? '<p class="tenue">Lo que tiene más de dos años no entra.</p>' : ''}
+    <button type="button" class="boton" data-a="ajConfirmarMFP" ${hay ? '' : 'disabled'}>${hay ? 'Guardar en Palanca' : 'No hay datos nuevos'}</button>${elegir('Elegir otro archivo', 'enlace')}`;
+}
+function confirmarMFP() {
+  const n = ui.ajMFP?.res && nuevoDeMFP(S, ui.ajMFP.res);
+  if (!n) return;
+  const comidas = new Set(n.comidas.map((r) => r.id)), pesos = new Set(n.pesos.map((p) => p.t)), porT = (a, b) => a.t - b.t;
+  S.comidas = [...(S.comidas || []), ...n.comidas].sort(porT); S.peso = [...S.peso, ...n.pesos].sort(porT);
+  guardar(); ui.ajMFP = null; volver(); pintar();
+  avisar(`Listo. Entraron ${plural(n.comidas.length, 'comida', 'comidas')} y ${plural(n.pesos.length, 'peso', 'pesos')}.`, { boton: 'Deshacer', al: () => {
+    S.comidas = S.comidas.filter((r) => !comidas.has(r.id)); S.peso = S.peso.filter((p) => !pesos.has(p.t)); guardar(); pintar();
+  } });
+}
+
 // Borra todo solo si también se pudieron borrar las fotos; si no, nada cambia
 async function borrarTodo() {
   try { await window.palancaFotos?.borrarFotos?.(); } catch { return avisar('No pude borrar las fotos. No borré nada más. Intenta otra vez.'); }
@@ -405,6 +438,12 @@ registrar({
     ajImportar: () => { ui.ajImport = null; abrir('Importar entrenos', importarHoja, { clase: 'aj-hoja' }); },
     ajElegirCSV: () => elegirArchivo('.csv,text/csv', async (f) => { ui.ajImport = leerImport(await f.text(), !!ui.ajLibras); pintar(); }),
     ajConfirmarImport: () => confirmarImport(),
+    ajMFP: () => { ui.ajMFP = null; ui.ajMFPLibras = false; abrir('Traer de MyFitnessPal', mfpHoja, { clase: 'aj-hoja' }); },
+    ajElegirMFP: () => elegirArchivo('.zip,.csv,application/zip,text/csv', async (f) => {
+      try { ui.ajMFP = leerParaMFP(await textosDe(f), !!ui.ajMFPLibras); } catch { ui.ajMFP = { error: 'No pude abrir ese archivo. Descárgalo otra vez, o abre el ZIP y elige el CSV.' }; }
+      pintar();
+    }),
+    ajConfirmarMFP: () => confirmarMFP(),
     ajCsv: async () => {
       if (!S.sesiones.length) return avisar('Todavía no hay entrenos para exportar. Haz uno y vuelve aquí.');
       try {
@@ -439,6 +478,7 @@ registrar({
     },
     ajInterruptor: (v, el) => { S.ajustes[el.dataset.opcion] = v; guardar(); pintar(); },
     ajLibras: (v) => { ui.ajLibras = v; if (ui.ajImport?.texto) ui.ajImport = leerImport(ui.ajImport.texto, v); pintar(); },
+    ajMFPLibras: (v) => { ui.ajMFPLibras = v; if (ui.ajMFP?.textos) ui.ajMFP = leerParaMFP(ui.ajMFP.textos, v); pintar(); },
     ajHora: (v) => { if (v) A.cambiarPreferencias((pr) => { pr.entreno.hora = v; }); pintar(); },
     ajHoraComida: (v) => { if (v) A.cambiarPreferencias((pr) => { pr.comida.hora = v; }); pintar(); },
     ajAviso: (v, el) => { A.cambiarPreferencias((pr) => { pr[el.dataset.opcion].on = v; }); pintar(); },

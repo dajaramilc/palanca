@@ -1,6 +1,6 @@
 // Caché sin conexión para Palanca. Rutas relativas al alcance para funcionar también en subcarpetas.
 // INICIO-CACHE
-const VERSION = 'a479ed7ba8';
+const VERSION = 'a55a3ae42a';
 const ARCHIVOS = [
   './app.js',
   './datos/alimentos.json',
@@ -45,6 +45,7 @@ const ARCHIVOS = [
   './logica/logros.js',
   './logica/medidas.js',
   './logica/menu.js',
+  './logica/mfp.js',
   './logica/niveles.js',
   './logica/nutricion.js',
   './logica/plan.js',
