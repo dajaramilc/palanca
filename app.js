@@ -18,6 +18,8 @@ import './vistas/progreso.js';
 import './vistas/coach.js';
 import './vistas/tarjetas.js';
 import { instalar } from './nucleo/instalar.js';
+import { iniciarAvisos } from './nucleo/avisos.js';
+import { iniciarCuenta } from './nucleo/cuenta.js';
 import { saludar } from './vistas/bienvenida.js';
 
 if (S.ajustes.movimiento === 'suave') document.documentElement.dataset.movimiento = 'suave';
@@ -28,5 +30,7 @@ ir(!S.perfil ? 'inicio' : S.activa ? 'entreno' : atajo || 'hoy', null, S.perfil 
 if (pedida) history.replaceState(null, '', location.pathname);
 saludar();
 instalar(avisar);
+iniciarAvisos(iniciarCuenta());
 navigator.storage?.persist?.();
+setTimeout(() => import('./nucleo/maniqui.js').then((m) => m.bajarManiqui()).catch(() => {}), 8000);
 setTimeout(() => window.palancaFotos?.limpiar?.().catch(() => {}), 20000);

@@ -1,7 +1,7 @@
 // Ficha de un ejercicio: técnica, marcas, nivel, evolución y cambios. Se abre desde cualquier pantalla con data-a="ejercicio" data-x="id".
 import { S, $, ui, hoy, fuerza, esc, num, uni, fecha, registrar, abrir, pintar, guardar, avisar } from '../nucleo/nucleo.js';
 import { quieto } from '../nucleo/movimiento.js';
-import { icono, monigote, insignia, grafica } from '../nucleo/dibujos.js';
+import { icono, insignia, grafica, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, EQUIPO, MUSCULOS, TIPOS, ZONAS, necesita } from '../datos/datos.js';
 import { historial, marcas, clave, enLista, sugerir } from '../logica/logica.js';
 import { alternativas } from '../logica/plan.js';
@@ -33,7 +33,7 @@ function cambiar(e) {
   const enCurso = S.activa?.items.some((i) => i.ej === e.id), enHoy = !enCurso && hoy().items.find((i) => i.ej === e.id);
   const de = enCurso ? e.id : enHoy && (enHoy.antes || enHoy.ej), l = alternativas(S, e.id, fuerza()).filter((id) => !enCurso || !S.activa.items.some((i) => i.ej === id)).map((id) => EJ[id]);
   if (!l.length) return '<p class="nota">Con tu equipo y tus molestias no hay otro que trabaje lo mismo. Prueba cambiando de lugar en Hoy.</p>';
-  return `<p class="tenue">${enCurso ? 'Toca uno para cambiarlo en el entreno en curso. Conservas las series hechas.' : enHoy ? 'Toca uno para usarlo solo en el entreno de hoy.' : 'Trabajan casi lo mismo y puedes hacerlos donde entrenas.'}</p><ul class="lista">${l.map((a) => `<li><button class="item toca" data-a="${enCurso ? 'cambiarActiva' : enHoy ? 'cambiarHoy' : 'ejercicio'}" data-x="${de ? `${de},` : ''}${a.id}">${monigote(a.pose)}<span class="cuerpo-item"><b>${esc(a.nombre)}</b><span class="tenue chico">${esc(equipoDe(a)) || 'Sin equipo'}</span></span>${icono(de ? 'cambiar' : 'sigue')}</button></li>`).join('')}</ul>`;
+  return `<p class="tenue">${enCurso ? 'Toca uno para cambiarlo en el entreno en curso. Conservas las series hechas.' : enHoy ? 'Toca uno para usarlo solo en el entreno de hoy.' : 'Trabajan casi lo mismo y puedes hacerlos donde entrenas.'}</p><ul class="lista">${l.map((a) => `<li><button class="item toca" data-a="${enCurso ? 'cambiarActiva' : enHoy ? 'cambiarHoy' : 'ejercicio'}" data-x="${de ? `${de},` : ''}${a.id}">${figuraEj(a)}<span class="cuerpo-item"><b>${esc(a.nombre)}</b><span class="tenue chico">${esc(equipoDe(a)) || 'Sin equipo'}</span></span>${icono(de ? 'cambiar' : 'sigue')}</button></li>`).join('')}</ul>`;
 }
 
 const PARTES = { tecnica: ['Técnica', tecnica], tuyas: ['Tus marcas', tuyas], cambiar: ['Cambiar', cambiar] };
@@ -42,7 +42,7 @@ export function ficha(id, parte = 'tecnica') {
   ui.ficha = parte;
   abrir(e.nombre, () => {
     const claves = Object.keys(PARTES), fav = S.favoritos.includes(id);
-    return `<div class="tarima"><button class="escenario" data-a="moverFicha" data-x="${id}" aria-label="Pausar o seguir la animación" data-fijo>${monigote(e.pose, !quieto())}</button>
+    return `<div class="tarima"><button class="escenario" data-a="moverFicha" data-x="${id}" aria-label="Pausar o seguir la animación" data-fijo>${figuraEj(e, !quieto(), true)}</button>
       <button class="redondo" data-a="favorito" data-x="${id}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${icono('favorito')}</button></div>
       <p class="tenue">${[TIPOS[e.tipo], equipoDe(e) ? `Necesita ${equipoDe(e)}` : 'Sin equipo', e.unidad === 's' ? `${e.min} a ${e.max} segundos` : `${e.min} a ${e.max} repeticiones`].map(esc).join('. ')}.</p>
       <div class="segmentos" style="--n:3;--i:${claves.indexOf(ui.ficha)}" role="group" aria-label="Partes de la ficha">${claves.map((k) => `<button data-a="parteFicha" data-x="${k}" aria-pressed="${ui.ficha === k}">${PARTES[k][0]}</button>`).join('')}</div>
@@ -56,7 +56,7 @@ registrar({
     ejercicio: (id) => ficha(id),
     parteFicha: (k) => { ui.ficha = k; pintar(); },
     // Con «reducir movimiento» el dibujo llega quieto y se anima solo si lo tocan
-    moverFicha: (id, b) => { const s = $('svg', b); if (!$('animate', s)) b.innerHTML = monigote(EJ[id].pose, true); else if (s.animationsPaused()) s.unpauseAnimations(); else s.pauseAnimations(); },
+    moverFicha: (id, b) => { const m = $('.maniqui', b); if (m) return m.classList.toggle('quieto'); const s = $('svg', b); if (!$('animate', s)) b.innerHTML = figuraEj(EJ[id], true, true); else if (s.animationsPaused()) s.unpauseAnimations(); else s.pauseAnimations(); },
     favorito: (id) => { const i = S.favoritos.indexOf(id); if (i < 0) S.favoritos.push(id); else S.favoritos.splice(i, 1); guardar(); pintar(); },
     cambiarHoy: (x) => { const [de, a] = x.split(','), dia = clave(Date.now()); soloHoy({ cambios: { ...(S.hoy?.dia === dia ? S.hoy.cambios : {}), [de]: a } }); ficha(a, 'cambiar'); pintar(); avisar(`Hoy haces ${EJ[a].nombre.toLowerCase()} en lugar de ${EJ[de].nombre.toLowerCase()}.`); },
   },

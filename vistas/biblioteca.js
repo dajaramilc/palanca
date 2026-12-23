@@ -1,7 +1,7 @@
 // Biblioteca: buscar ejercicios y crear los tuyos, elegir programas y retos, y armar rutinas propias.
 import { S, $, $$, ui, fuerza, esc, num, plural, registrar, cabecera, pintar, guardar, abrir, cerrar, avisar } from '../nucleo/nucleo.js';
 import { voltear, quieto, LLEGA } from '../nucleo/movimiento.js';
-import { icono, monigote, insignia } from '../nucleo/dibujos.js';
+import { icono, insignia, figuraEj, arte } from '../nucleo/dibujos.js';
 import { EJ, FAMILIAS, TIPOS, EQUIPO, MUSCULOS, sumarPropios, necesita } from '../datos/datos.js';
 import { PROGRAMAS, RETOS } from '../datos/programas.js';
 import { clave } from '../logica/logica.js';
@@ -32,7 +32,7 @@ const NOMBRE_FILTRO = { musculo: (v) => MUSCULOS[v], tipo: (v) => TIPOS[v], equi
 
 function filaEjercicio(e) {
   const f = fuerza().ej[e.id];
-  return `<li class="fila-ej" data-k="${e.id}"><button class="item toca" data-a="ejercicio" data-x="${e.id}">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${equipoDe(e)}${e.propio ? '. Creado por ti' : ''}</span></span>${f ? insignia(rangoDe(f.puntos), 34) : ''}</button>${e.propio ? `<button class="redondo" data-a="editarPropio" data-x="${e.id}" aria-label="Editar ${esc(e.nombre)}">${icono('editar')}</button>` : ''}</li>`;
+  return `<li class="fila-ej" data-k="${e.id}"><button class="item toca" data-a="ejercicio" data-x="${e.id}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${equipoDe(e)}${e.propio ? '. Creado por ti' : ''}</span></span>${f ? insignia(rangoDe(f.puntos), 34) : ''}</button>${e.propio ? `<button class="redondo" data-a="editarPropio" data-x="${e.id}" aria-label="Editar ${esc(e.nombre)}">${icono('editar')}</button>` : ''}</li>`;
 }
 
 function sinResultados() {
@@ -86,14 +86,14 @@ const ponerPropios = (lista) => { S.propios = lista; sumarPropios(lista); };
 /* ---------- Programas ---------- */
 const META = { fuerza: 'Fuerza', musculo: 'Músculo', habilidades: 'Habilidad', salud: 'Salud' };
 const NIVEL = ['Principiante', 'Intermedio', 'Avanzado'];
-const POSE = { 'desde-cero': 'flexion', 'primeras-barras': 'remo', 'primera-dominada': 'colgado', 'musculo-peso': 'fondo', 'fuerza-lastre': 'dominada', 'primer-muscleup': 'muscleup', 'front-lever': 'front', planche: 'planche', 'pino-libre': 'pino', 'pistol-squat': 'pistol', anillas: 'fondo', 'torso-pierna': 'banca', 'empuje-tiron-pierna': 'militar', 'mancuernas-casa': 'curl', 'cuarto-hotel': 'pica', 'abdomen-hierro': 'lsit', 'movilidad-diaria': 'estirar', 'volver-pausa': 'sentadilla' };
+const PORTADA = { 'desde-cero': 'flex', 'primeras-barras': 'remo-aus', 'primera-dominada': 'dom', 'musculo-peso': 'fondo', 'fuerza-lastre': 'dom-lastre', 'primer-muscleup': 'mu', 'front-lever': 'front-full', planche: 'planche-full', 'pino-libre': 'pino-libre', 'pistol-squat': 'pistol', anillas: 'soporte-anillas', 'torso-pierna': 'banca', 'empuje-tiron-pierna': 'militar', 'mancuernas-casa': 'curl-mancuerna', 'cuarto-hotel': 'pica', 'abdomen-hierro': 'lsit', 'movilidad-diaria': 'mariposa', 'volver-pausa': 'sent' };
 const listaEquipo = (p) => p.equipo.map((x) => EQUIPO[x]).join(', ') || 'Sin equipo';
 const falta = (p) => p.equipo.filter((x) => !S.perfil?.equipo.includes(x)).map((x) => EQUIPO[x].toLowerCase());
 const filtrados = () => PROGRAMAS.filter((p) => !ui.meta || p.meta === ui.meta || p.nivel === ui.meta);
 
 const tarjeta = (p) => `<li><button class="prog prog-${p.meta} toca" data-a="programa" data-x="${p.id}">
   <span class="prog-meta">${META[p.meta]}, ${p.nivel.toLowerCase()}${S.programa?.id === p.id ? '<b>Lo sigues</b>' : ''}</span>
-  <span class="prog-nombre">${p.nombre}</span>${monigote(POSE[p.id])}
+  <span class="prog-nombre">${p.nombre}</span>${arte(EJ[PORTADA[p.id]])}
   <span class="prog-cifras num"><span><b>${p.semanas}</b> semanas</span><span><b>${p.dias}</b> días</span></span>
   <span class="prog-equipo">${listaEquipo(p)}</span></button></li>`;
 
@@ -130,7 +130,7 @@ function filaSesion([id, series, min, max, descanso]) {
   const fam = id[0] === '@' ? id.slice(1) : null, e = fam ? ejercicioDe(S, fam) : EJ[id];
   if (!e) return `<li class="item"><span class="cuerpo-item"><b>${FAMILIAS[fam].nombre}</b><span class="tenue chico">Se cambia por otro que sí puedas hacer</span></span></li>`;
   const cambia = !fam && S.perfil && !puede(S.perfil, e);
-  return `<li><button class="item toca" data-a="ejercicio" data-x="${e.id}">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${series} ${series === 1 ? 'serie' : 'series'} de ${min ?? e.min} a ${max ?? e.max} ${medida(e)}, descanso ${descanso} s${fam ? `. Tu escalón de ${FAMILIAS[fam].nombre.toLowerCase()}` : ''}${cambia ? '. Aquí no puedes: se cambia solo' : ''}</span></span></button></li>`;
+  return `<li><button class="item toca" data-a="ejercicio" data-x="${e.id}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${series} ${series === 1 ? 'serie' : 'series'} de ${min ?? e.min} a ${max ?? e.max} ${medida(e)}, descanso ${descanso} s${fam ? `. Tu escalón de ${FAMILIAS[fam].nombre.toLowerCase()}` : ''}${cambia ? '. Aquí no puedes: se cambia solo' : ''}</span></span></button></li>`;
 }
 
 function fichaPrograma(id) {
@@ -178,14 +178,14 @@ const rango = (i) => `${i.min ?? EJ[i.ej].min} a ${i.max ?? EJ[i.ej].max} ${medi
 
 function placaRutina(r, primera) {
   const items = itemsDe(r);
-  const cuerpo = primera ? `<ul class="lista">${items.map((i) => `<li data-k="${i.ej}"><button class="item toca" data-a="ejercicio" data-x="${i.ej}">${monigote(EJ[i.ej].pose)}<span class="cuerpo-item"><b>${esc(EJ[i.ej].nombre)}</b><span class="tenue chico">${rango(i)}</span></span><span class="dato num">${plural(i.series, 'serie', 'series')}</span></button></li>`).join('')}</ul>`
-    : `<div class="monos" aria-hidden="true">${items.slice(0, 6).map((i) => monigote(EJ[i.ej].pose)).join('')}${items.length > 6 ? `<span class="num">+${items.length - 6}</span>` : ''}</div>`;
+  const cuerpo = primera ? `<ul class="lista">${items.map((i) => `<li data-k="${i.ej}"><button class="item toca" data-a="ejercicio" data-x="${i.ej}">${figuraEj(EJ[i.ej])}<span class="cuerpo-item"><b>${esc(EJ[i.ej].nombre)}</b><span class="tenue chico">${rango(i)}</span></span><span class="dato num">${plural(i.series, 'serie', 'series')}</span></button></li>`).join('')}</ul>`
+    : `<div class="monos" aria-hidden="true">${items.slice(0, 6).map((i) => figuraEj(EJ[i.ej])).join('')}${items.length > 6 ? `<span class="num">+${items.length - 6}</span>` : ''}</div>`;
   return `<section class="placa rutina ${primera ? 'densa primera' : ''}" data-k="${r.id}"><div><h2>${esc(r.nombre)}</h2><p class="tenue">${resumen(items)}</p></div>
     ${items.length ? `${cuerpo}<button class="boton ${primera ? '' : 'claro'}" data-a="empezarCon" data-x="rutina:${r.id}">${icono('empezar')}Empezar esta rutina</button>` : `<button class="boton claro" data-a="editarRutina" data-x="${r.id}">${icono('mas')}Añadir ejercicios</button>`}
     <div class="acciones"><button class="enlace" data-a="editarRutina" data-x="${r.id}">${icono('editar')}Editar</button><button class="enlace" data-a="duplicarRutina" data-x="${r.id}">${icono('copiar')}Duplicar</button><button class="enlace rojo" data-a="borrarRutina" data-x="${r.id}">${icono('borrar')}Borrar</button></div></section>`;
 }
 function rutinas() {
-  if (!S.rutinas.length) return `<section class="placa densa vacia" data-k="sin-rutinas">${monigote('dominada', !quieto())}<h2>Aún no tienes rutinas</h2><p class="tenue">Arma la tuya con los ejercicios que quieras, en el orden que quieras, y empiézala cuando te sirva.</p><button class="boton" data-a="nuevaRutina">${icono('mas')}Crear mi primera rutina</button></section>`;
+  if (!S.rutinas.length) return `<section class="placa densa vacia" data-k="sin-rutinas">${figuraEj(EJ.dom, !quieto(), true)}<h2>Aún no tienes rutinas</h2><p class="tenue">Arma la tuya con los ejercicios que quieras, en el orden que quieras, y empiézala cuando te sirva.</p><button class="boton" data-a="nuevaRutina">${icono('mas')}Crear mi primera rutina</button></section>`;
   return `${S.rutinas.map((r, i) => placaRutina(r, !i)).join('')}<button class="boton claro" data-k="nueva" data-a="nuevaRutina">${icono('mas')}Nueva rutina</button>`;
 }
 
@@ -222,7 +222,7 @@ function abrirEditor(id, nueva) {
 function anadir() {
   const r = rutina(ui.rut), dentro = new Set(r.items.map((i) => i.ej)), lista = R.buscar(todos(), ui.qa);
   return `<label class="campo">Buscar<input class="texto" type="search" enterkeyhint="search" autocomplete="off" data-e="buscarAnadir" value="${esc(ui.qa || '')}" placeholder="Nombre o músculo"></label>
-    ${lista.length ? `<ul class="lista">${lista.slice(0, 30).map((e) => `<li data-k="${e.id}"><button class="item toca" data-a="ponerItem" data-x="${e.id}" aria-pressed="${dentro.has(e.id)}">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${dentro.has(e.id) ? 'En la rutina. Toca para quitarlo' : equipoDe(e)}</span></span><i class="marca">${icono(dentro.has(e.id) ? 'listo' : 'mas')}</i></button></li>`).join('')}</ul>${lista.length > 30 ? `<p class="tenue chico">Hay ${num(lista.length - 30)} más. Escribe para afinar.</p>` : ''}`
+    ${lista.length ? `<ul class="lista">${lista.slice(0, 30).map((e) => `<li data-k="${e.id}"><button class="item toca" data-a="ponerItem" data-x="${e.id}" aria-pressed="${dentro.has(e.id)}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${dentro.has(e.id) ? 'En la rutina. Toca para quitarlo' : equipoDe(e)}</span></span><i class="marca">${icono(dentro.has(e.id) ? 'listo' : 'mas')}</i></button></li>`).join('')}</ul>${lista.length > 30 ? `<p class="tenue chico">Hay ${num(lista.length - 30)} más. Escribe para afinar.</p>` : ''}`
     : '<p class="nota">No hay ejercicios con ese nombre. Puedes crearlo en la pestaña Ejercicios.</p>'}
     <div class="pie-hoja"><button class="boton" data-a="volver">Listo, ${plural(dentro.size, 'ejercicio', 'ejercicios')}</button></div>`;
 }

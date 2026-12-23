@@ -1,7 +1,7 @@
 // Coach: conversación con apuntes propios, propuestas de entreno y control de privacidad.
-import { S, $, ui, vista, hoy, fuerza, esc, plural, registrar, cabecera, pintar, guardar, abrir, avisar, api, ir } from '../nucleo/nucleo.js';
+import { S, $, ui, vista, hoy, fuerza, esc, plural, registrar, cabecera, pintar, guardar, abrir, avisar, api, ir, hayAcceso } from '../nucleo/nucleo.js';
 import { voltear, quieto, LLEGA } from '../nucleo/movimiento.js';
-import { icono, monigote } from '../nucleo/dibujos.js';
+import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, FAMILIAS, MUSCULOS, ZONAS } from '../datos/datos.js';
 import * as L from '../logica/logica.js';
 import * as P from '../logica/plan.js';
@@ -172,7 +172,7 @@ function tarjetaEntreno(entreno, idx, claveMsg) {
     ${entreno.motivo ? `<p class="tenue chico">${esc(entreno.motivo)}</p>` : ''}
     <ul class="lista">${items.map((i) => {
       const e = EJ[i.ej];
-      return `<li data-k="${i.ej}"><button type="button" class="item toca" data-a="ejercicio" data-x="${i.ej}">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">Descanso ${i.descanso} s</span></span><span class="dato num">${plural(i.series, 'serie', 'series')}</span></button></li>`;
+      return `<li data-k="${i.ej}"><button type="button" class="item toca" data-a="ejercicio" data-x="${i.ej}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">Descanso ${i.descanso} s</span></span><span class="dato num">${plural(i.series, 'serie', 'series')}</span></button></li>`;
     }).join('')}</ul>
     <div class="coach-entreno-botones">
       <button type="button" class="boton menta" data-a="usarEntrenoCoach" data-x="${idx}">${icono('empezar')}Usarlo hoy</button>
@@ -229,7 +229,7 @@ function vistaConversacion() {
 }
 
 function pieCoach() {
-  if (!S.codigo) return '';
+  if (!hayAcceso()) return '';
   return `<div class="coach-barra" data-k="coach-barra">
     <form class="coach-form vidrio" data-f="enviarCoach">
       <label class="coach-etiqueta" for="coach-entrada">Mensaje para el coach</label>
@@ -326,7 +326,7 @@ async function consultarCoach() {
     if (S.chat.length > MAX_CHAT) S.chat = S.chat.slice(-MAX_CHAT);
     guardar();
   } catch (e) {
-    if (!S.codigo) {
+    if (!hayAcceso()) {
       // api() quitó el código tras un 401: volvemos a la tarjeta de código explicando por qué
       ui.errorCodigo = e.message;
     } else {
@@ -386,7 +386,7 @@ registrar({
     coach: {
       lugar: 'coach',
       menu: false,
-      html: () => `<div class="coach-vista" data-k="coach-vista">${cabecera('Coach', 'Apuntes y ajustes', 'hoy')}${S.codigo ? vistaConversacion() : vistaSinCodigo()}</div>`,
+      html: () => `<div class="coach-vista" data-k="coach-vista">${cabecera('Coach', 'Apuntes y ajustes', 'hoy')}${hayAcceso() ? vistaConversacion() : vistaSinCodigo()}</div>`,
       pie: pieCoach,
       al: () => {
         if (vista !== 'coach') return;

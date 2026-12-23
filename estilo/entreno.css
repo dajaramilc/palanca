@@ -112,3 +112,5 @@
   #cara.morada { padding-block: 12px; }
   .esfera.reposo { width: min(100%, max(150px, calc(100dvh - 520px - var(--arriba) - var(--abajo)))); }
 }
+.titulo-serie .escenario:has(.maniqui) { padding: 0; background: #08080b; overflow: hidden; }
+.escalon-fin .maniqui { flex: none; width: 30%; height: auto; aspect-ratio: 1; border-radius: 18px; }

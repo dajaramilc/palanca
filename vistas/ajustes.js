@@ -1,11 +1,13 @@
-// Perfil y ajustes: nueve grupos, cada uno en su hoja, para no hacer una lista infinita. Copias, importación y recordatorio viven aquí.
-import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, volver, entregar, api, esc, num, plural, fecha } from '../nucleo/nucleo.js';
-import { icono, monigote } from '../nucleo/dibujos.js';
+// Perfil y ajustes: nueve grupos, cada uno en su hoja, para no hacer una lista infinita. Copias, importación y notificaciones viven aquí.
+import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, volver, entregar, api, esc, num, plural, fecha, hayAcceso } from '../nucleo/nucleo.js';
+import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, EQUIPO, FAMILIAS, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
 import { clave, estadoInicial } from '../logica/logica.js';
 import { BASE } from '../logica/plan.js';
 import { exportarCSV, importar } from '../logica/importar.js';
-import { crearICS, diasSugeridos, NOMBRES_DIA } from '../logica/recordatorio.js';
+import { crearICS, NOMBRES_DIA } from '../logica/recordatorio.js';
+import * as A from '../nucleo/avisos.js';
+import * as C from '../nucleo/cuenta.js';
 
 const ANIO = new Date().getFullYear(), EDAD_MINIMA = 14, MAXIMO = 3, LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const HABILIDADES = Object.keys(FAMILIAS).filter((f) => FAMILIAS[f].habilidad);
@@ -33,9 +35,8 @@ const cambiarPlan = (cambio) => { if (cambio() === false) return; guardar(); pin
 const sincronizar = () => { S.perfil.equipo = [...S.perfil.lugares[S.perfil.lugar]]; };
 const resumenPlan = () => `${OBJETIVOS[p().objetivo]?.[0] || 'Sin objetivo'}, ${plural(p().dias || 0, 'día', 'días')} por semana${p().duracion ? `, ${p().duracion} minutos` : ', sin límite de tiempo'}`;
 
-// Recordatorio: los días y la hora se eligen aquí y no pasan al perfil
-const rec = () => (ui.ajRec ??= { dias: diasSugeridos(p().dias || 3), hora: '18:30' });
-const resumenRecordatorio = () => `${[...rec().dias].sort((a, b) => a - b).map((i) => NOMBRES_DIA[i].slice(0, 3)).join(', ')} a las ${rec().hora}`;
+// Los días y la hora del entreno sirven para las notificaciones y para el calendario; no pasan al perfil
+const rec = () => A.preferencias().entreno;
 
 // Abre el selector de archivos del teléfono. Tiene que venir de un toque
 function elegirArchivo(tipo, cuando) {
@@ -58,7 +59,7 @@ function plan() {
   const meta = (f) => {
     const F = FAMILIAS[f], elegida = metas.includes(f), base = BASE[f], falta = base && (S.niveles[base[0]] ?? 0) < base[1];
     const texto = falta ? `Entra al plan cuando llegues a ${EJ[FAMILIAS[base[0]].pasos[base[1]][0]].nombre}.` : 'Entra al plan con tu paso actual.';
-    return `<li><button type="button" class="item toca" data-a="ajMeta" data-x="${f}" aria-pressed="${elegida}" ${!elegida && metas.length >= MAXIMO ? 'disabled' : ''}>${monigote(F.pose)}<span class="cuerpo-item"><b>${F.nombre}</b><span class="tenue chico">${texto}</span></span>${icono(elegida ? 'listo' : 'mas')}</button></li>`;
+    return `<li><button type="button" class="item toca" data-a="ajMeta" data-x="${f}" aria-pressed="${elegida}" ${!elegida && metas.length >= MAXIMO ? 'disabled' : ''}>${figuraEj(EJ[F.pasos.at(-1)[0]])}<span class="cuerpo-item"><b>${F.nombre}</b><span class="tenue chico">${texto}</span></span>${icono(elegida ? 'listo' : 'mas')}</button></li>`;
   };
   return `<h3>Objetivo</h3><div class="pila" role="group" aria-label="Objetivo">${Object.entries(OBJETIVOS).map(([k, [t, f]]) => eleccion('ajObjetivo', k, t, f, pf.objetivo === k)).join('')}</div>
     <h3>Días por semana</h3><div class="segmentos" style="--n:5;--i:${(pf.dias || 3) - 2}" role="group" aria-label="Días por semana">${[2, 3, 4, 5, 6].map((n) => `<button type="button" data-a="ajDias" data-x="${n}" aria-pressed="${pf.dias === n}">${n}</button>`).join('')}</div>
@@ -91,19 +92,69 @@ function movimiento() {
 function coach() {
   let bloque;
   if (ui.ajCoachOcupado) bloque = '<p class="nota" role="status">Comprobando el código.</p>';
+  else if (!S.codigo && hayAcceso()) bloque = '<p class="nota" role="status">El coach responde con tu cuenta de Google.</p>';
   else if (S.codigo) bloque = '<p class="nota" role="status">El coach responde en este teléfono.</p><button type="button" class="enlace rojo" data-a="ajCoachQuitar" data-seguro="Toca otra vez para quitar el código">Quitar el código</button>';
   else bloque = '<p class="tenue">Pide el código de acceso a quien publicó tu copia de Palanca. Sin código, el coach no responde.</p><form class="pila" data-f="ajCoach"><label class="campo" for="aj-codigo">Código de acceso<input class="texto" id="aj-codigo" name="codigo" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Se guarda en este teléfono.</small></label><button class="boton">Activar coach</button></form>';
   return `${bloque}<h3>Compartir</h3><div class="pila">${interruptor('compartir', 'El coach puede ver mis medidas y mi comida', 'Estatura, edad, peso, cintura y último escaneo.')}</div>`;
 }
 
-function recordatorio() {
+const avisoSwitch = (k, titulo, ayuda, activo) => `<label class="interruptor"><span>${titulo}<small>${ayuda}</small></span><input type="checkbox" data-c="ajAviso" data-opcion="${k}" ${activo ? 'checked' : ''}><i></i></label>`;
+const nota = (t, rol = 'status') => `<p class="nota" role="${rol}">${t}</p>`;
+const INSISTENCIA = {
+  tranquilo: ['Tranquilo', 'Como mucho un aviso de entreno al día.'],
+  firme: ['Firme', 'Hasta dos al día.'],
+  sin: ['Sin excusas', 'Hasta cuatro: a tu hora, 2 horas después y, si ese día pierdes la racha, a las 20:00 y a las 21:30.'],
+};
+const ejemplo = (v) => (v ? `<p class="nota"><span class="tenue chico">Así te va a llegar:</span><br><b>${esc(v.titulo)}</b><br>${esc(v.cuerpo)}</p>` : '');
+
+// El estado de las notificaciones en este teléfono y lo que se puede hacer desde él
+function estadoNotificaciones() {
+  const av = ui.ajAv || {}, falta = A.impedimento();
+  if (falta === 'instalar') return nota('En iPhone las notificaciones solo funcionan con la app instalada. En Safari toca Compartir, luego «Agregar a inicio», y abre Palanca desde ese icono.');
+  if (falta === 'soporte') return nota('Este navegador no permite notificaciones. En iPhone hace falta iOS 16.4 o más reciente.');
+  if (falta === 'codigo') return `${nota('Para enviarlas hace falta el código del coach.')}<button type="button" class="boton" data-a="ajGrupo" data-x="coach">Escribir el código</button>`;
+  if (falta === 'negado') return nota('El permiso está apagado. En tu iPhone abre Ajustes, Notificaciones, Palanca, y activa «Permitir notificaciones». Luego vuelve aquí.', 'alert');
+  if (av.error) return `${nota(esc(av.error), 'alert')}<button type="button" class="boton" data-a="ajAvisosReintentar">Intentar otra vez</button>${A.activas() ? '<button type="button" class="enlace rojo" data-a="ajAvisosQuitar">Desactivar</button>' : ''}`;
+  if (!av.listo || av.ocupado) return nota(av.ocupado || 'Revisando las notificaciones.');
+  if (!A.activas()) return `<p class="tenue">Te avisan del entreno, de la racha en riesgo y, si quieres, de anotar la comida.</p>${ejemplo(av.vista)}<button type="button" class="boton" data-a="ajAvisosActivar">Activar notificaciones</button>`;
+  const pr = A.preferencias();
+  const n = Object.keys(INSISTENCIA);
+  return `${nota('Notificaciones activas en este teléfono.')}
+    ${ejemplo(av.vista)}
+    <h3>Insistencia</h3><div class="segmentos" style="--n:3;--i:${n.indexOf(pr.nivel)}" role="group" aria-label="Insistencia">${n.map((k) => `<button type="button" data-a="ajNivel" data-x="${k}" aria-pressed="${pr.nivel === k}">${INSISTENCIA[k][0]}</button>`).join('')}</div>
+    <p class="tenue chico">${INSISTENCIA[pr.nivel][1]} Entre las 22:00 y las 7:00 no llega nada.</p>
+    <div class="pila">${avisoSwitch('entreno', 'Entreno', 'Los días y la hora de abajo, si aún no has entrenado.', pr.entreno.on)}${avisoSwitch('racha', 'Racha', 'El último día antes de perderla, tus hitos y un aviso si se rompe.', pr.racha.on)}${avisoSwitch('comida', 'Comida', 'Solo si no has registrado nada ese día.', pr.comida.on)}</div>
+    ${pr.comida.on ? `<label class="campo" for="aj-hora-comida">Hora del aviso de comida<input class="texto" id="aj-hora-comida" type="time" value="${pr.comida.hora}" data-c="ajHoraComida"></label>` : ''}
+    <button type="button" class="boton claro" data-a="ajAvisosProbar">Enviar una de prueba</button>
+    <button type="button" class="enlace rojo" data-a="ajAvisosQuitar">Desactivar</button>`;
+}
+
+function notificaciones() {
   const r = rec();
-  return `<p class="tenue">Descarga un calendario con la hora y los días que eliges. Se repite cada semana.</p>
-    <h3 id="aj-dias-rec">Días</h3>
+  return `${estadoNotificaciones()}
+    <h3 id="aj-dias-rec">Días y hora del entreno</h3>
     <div class="aj-dias" role="group" aria-labelledby="aj-dias-rec">${NOMBRES_DIA.map((n, i) => `<button type="button" class="ficha" data-a="ajDiaRec" data-x="${i}" aria-pressed="${r.dias.includes(i)}" aria-label="${n}">${LETRAS[i]}</button>`).join('')}</div>
     <label class="campo" for="aj-hora">Hora<input class="texto" id="aj-hora" type="time" value="${r.hora}" data-c="ajHora"></label>
-    <button type="button" class="boton" data-a="ajRecordatorio">Descargar recordatorio</button>
+    <h3>Calendario</h3><p class="tenue">Otra opción: descarga un calendario con esos días y esa hora. Se repite cada semana.</p>
+    <button type="button" class="boton claro" data-a="ajRecordatorio">Descargar recordatorio</button>
     <p class="tenue chico">Ábrelo en tu teléfono para agregarlo al calendario.</p>`;
+}
+
+// Pide la clave antes de que toques «Activar»: en iPhone el permiso no admite esperas después del toque
+async function prepararAvisos() {
+  ui.ajAv = {};
+  if (A.impedimento()) return pintar();
+  try { ui.ajAv = { ...(await A.preparar()), listo: true }; A.sincronizar(); } catch (e) { ui.ajAv = { error: e.message }; }
+  pintar();
+}
+
+// Una acción de las notificaciones: muestra qué está haciendo y deja el error a la vista
+async function conAvisos(ocupado, hacer) {
+  const av = ui.ajAv;
+  if (!av || av.ocupado) return;
+  av.ocupado = ocupado; pintar();
+  try { await hacer(av); } catch (e) { avisar(e.message || 'No pude con las notificaciones. Intenta otra vez.'); }
+  av.ocupado = ''; pintar();
 }
 
 function copia() {
@@ -124,7 +175,9 @@ function copia() {
 function privacidad() {
   return `<h3>Se queda en este teléfono</h3><p>Tu perfil, entrenos, pesos, medidas, notas y fotos. Sin internet la app sigue funcionando.</p>
     <h3>Sale del teléfono</h3><p>Solo lo que preguntas al coach y las fotos que eliges analizar. Pasa por tu servidor y llega a Google. Si Gemini no responde, lo del coach y la comida puede ir a NVIDIA. Las fotos del escaneo solo van a Google.</p>
-    <p class="nota">Sin código de coach, nada sale del teléfono hacia la IA.</p>
+    <h3>Notificaciones</h3><p>Si las activas, tu servidor guarda los días y horas que eliges, tu zona horaria, la fecha de tu última actividad y de tu última comida, los días de racha y las fechas de pausa. Nada de nombre, medidas ni fotos.</p>
+    ${C.cuenta().disponible ? '<h3>Copia en la nube</h3><p>Si entras con Google, tu servidor guarda tu correo y las últimas 5 copias de tu perfil, entrenos, pesos, medidas, comidas, notas y chat. Las fotos y el código no viajan. La borras desde Cuenta.</p>' : ''}
+    <p class="nota">Sin código de coach ni sesión, nada sale del teléfono hacia la IA.</p>
     <h3>Nivel gratuito de Gemini</h3><p>Google puede usar lo que se envía para mejorar sus productos, y puede haber revisión humana. No envíes datos sensibles ni personales.</p>`;
 }
 
@@ -134,13 +187,36 @@ function acerca() {
     <h3>Créditos y licencias</h3><p class="chico">Código con licencia MIT. Tipografía Archivo, con licencia SIL Open Font License 1.1. Puntos del cuerpo con MediaPipe y el modelo BlazePose, con licencia Apache 2.0. Detalles en THIRD_PARTY.md.</p>`;
 }
 
+// Cuenta de Google: solo aparece si esta copia la tiene configurada
+function grupoCuenta() {
+  const c = C.cuenta();
+  if (!c.sesion) return `<p class="tenue">Entra con Google y tus datos se copian solos. Sin cuenta, la app funciona igual.</p><div class="pila">${C.bloqueEntrar()}</div>`;
+  const v = ui.ajVersiones;
+  return `<p class="nota" role="status">Entraste como <b>${esc(c.correo)}</b>.</p>
+    <p class="tenue">${C.ultimaCopia()} Las fotos y el código no se copian.</p>
+    <button type="button" class="boton" data-a="cuentaCopiar">Copiar ahora</button>
+    <h3>Versiones anteriores</h3>${!v ? '<p class="tenue" role="status">Buscando las versiones.</p>' : v.error ? `<p class="nota" role="alert">${esc(v.error)}</p>` : v.lista.length ? `<ul class="lista">${v.lista.map(C.filaVersion).join('')}</ul>` : '<p class="tenue">Todavía no hay ninguna.</p>'}
+    ${C.hayAnterior() ? '<button type="button" class="boton claro" data-a="cuentaDeshacer">Deshacer la última descarga</button>' : ''}
+    <button type="button" class="enlace" data-a="cuentaSalir">Cerrar sesión</button>
+    <button type="button" class="enlace rojo" data-a="cuentaBorrarNube" data-seguro="Toca otra vez para borrar la copia">Borrar la copia de la nube</button>`;
+}
+
+async function prepararCuenta() {
+  ui.ajVersiones = null;
+  if (C.cuenta().sesion) {
+    try { ui.ajVersiones = { lista: await C.versiones() }; } catch (e) { ui.ajVersiones = { error: e.message }; }
+  }
+  pintar();
+}
+
 const GRUPOS = {
   datos: ['Datos personales', () => `${p().nombre || 'Sin nombre'}, ${p().sexo === 'm' ? 'mujer' : 'hombre'}`, datos],
   plan: ['Plan', resumenPlan, plan],
   entreno: ['Entreno', () => 'Sonido, voz, esfuerzo y puntajes', entreno],
   movimiento: ['Movimiento', () => (S.ajustes.movimiento === 'suave' ? 'Suave, sin giros' : 'Completo'), movimiento],
-  coach: ['Coach', () => (S.codigo ? 'Activo en este teléfono' : 'Sin activar'), coach],
-  recordatorio: ['Recordatorio', resumenRecordatorio, recordatorio],
+  coach: ['Coach', () => (hayAcceso() ? 'Activo en este teléfono' : 'Sin activar'), coach],
+  cuenta: ['Cuenta', () => (C.cuenta().sesion ? C.cuenta().correo || 'Sesión abierta' : 'Sin entrar'), grupoCuenta],
+  avisos: ['Notificaciones', () => (A.activas() ? 'Activas en este teléfono' : 'Sin activar'), notificaciones],
   copia: ['Tus datos', () => plural(S.sesiones.length, 'entreno guardado', 'entrenos guardados'), copia],
   privacidad: ['Privacidad', () => 'Qué se queda aquí y qué sale', privacidad],
   acerca: ['Acerca de', () => 'Versión 2.0.0', acerca],
@@ -234,8 +310,14 @@ function confirmarImport() {
 // Borra todo solo si también se pudieron borrar las fotos; si no, nada cambia
 async function borrarTodo() {
   try { await window.palancaFotos?.borrarFotos?.(); } catch { return avisar('No pude borrar las fotos. No borré nada más. Intenta otra vez.'); }
+  if (C.cuenta().sesion) {
+    try { await C.salir(); } catch { return avisar('No pude cerrar tu sesión de Google, así que no borré tus datos: la copia volvería. Intenta con internet.'); }
+  }
+  await A.desactivar();
+  localStorage.removeItem('palanca.avisos');
+  C.olvidar(); // aunque la sesión ya hubiera vencido: lo sincronizado antes no vale para los datos nuevos
   poner(estadoInicial());
-  ui.alta = null; ui.ajImport = null; ui.ajCopia = null; ui.ajRec = null; ui.ajCoachOcupado = false;
+  ui.alta = null; ui.ajImport = null; ui.ajCopia = null; ui.ajAv = null; ui.ajCoachOcupado = false;
   ir('inicio');
   avisar('Borré todo. Empecemos de nuevo.');
 }
@@ -245,6 +327,7 @@ async function activarCoach(codigo) {
   try { await api('estado'); avisar('Coach activado. Ya puedes preguntarle.'); }
   catch (e) { S.codigo = ''; avisar(e.message); }
   finally { ui.ajCoachOcupado = false; guardar(); pintar(); }
+  if (S.codigo && ui.ajAv) prepararAvisos(); // se llegó desde Notificaciones: ya se pueden activar
 }
 
 registrar({
@@ -254,12 +337,12 @@ registrar({
         if (!S.perfil) return `${cabeceraAjustes('Perfil y ajustes', '', 'hoy')}<section class="placa" data-k="sin-perfil"><h2>Todavía no tienes plan</h2><p class="tenue">Completa el primer uso para crear tu perfil y tu plan.</p><button type="button" class="boton" data-a="ir" data-x="inicio">Crear mi plan</button></section>`;
         return `${cabeceraAjustes('Perfil y ajustes', 'Tus datos, tu plan y lo que guarda este teléfono.', 'hoy')}
           <section class="placa morada" data-k="yo"><h2>${esc(p().nombre || 'Sin nombre todavía')}</h2><p>${esc(resumenPlan())}</p></section>
-          ${bloque('Perfil y plan', ['datos', 'plan'], 'b1')}${bloque('Uso de la app', ['entreno', 'movimiento', 'coach', 'recordatorio'], 'b2')}${bloque('Información', ['copia', 'privacidad', 'acerca'], 'b3')}`;
+          ${bloque('Perfil y plan', ['datos', 'plan', ...(C.cuenta().disponible ? ['cuenta'] : [])], 'b1')}${bloque('Uso de la app', ['entreno', 'movimiento', 'coach', 'avisos'], 'b2')}${bloque('Información', ['copia', 'privacidad', 'acerca'], 'b3')}`;
       },
     },
   },
   acciones: {
-    ajGrupo: (k) => abrir(GRUPOS[k][0], () => GRUPOS[k][2](), { clase: 'aj-hoja' }),
+    ajGrupo: (k) => { abrir(GRUPOS[k][0], () => GRUPOS[k][2](), { clase: 'aj-hoja' }); if (k === 'avisos') prepararAvisos(); if (k === 'cuenta') prepararCuenta(); },
     ajSexo: (v) => { S.perfil.sexo = v; guardar(); pintar(); },
     ajObjetivo: (v) => cambiarPlan(() => { S.perfil.objetivo = v; }),
     ajDias: (n) => cambiarPlan(() => { S.perfil.dias = Number(n); }),
@@ -272,13 +355,28 @@ registrar({
     ajMusculo: (m) => cambiarPlan(() => alternar(S.perfil.prioridad, m, MAXIMO)),
     ajMeta: (f) => cambiarPlan(() => alternar(S.perfil.metas, f, MAXIMO)),
     ajMovimiento: (v) => { S.ajustes.movimiento = v; document.documentElement.dataset.movimiento = v; guardar(); pintar(); },
-    ajCoachQuitar: () => { S.codigo = ''; guardar(); avisar('Quité el código. El coach queda apagado en este teléfono.'); pintar(); },
+    ajCoachQuitar: async () => {
+      const habia = A.activas();
+      if (habia) await A.desactivar(); // sin código ya no se podrían poner al día
+      S.codigo = ''; guardar(); avisar(habia ? 'Quité el código. El coach y las notificaciones quedan apagados.' : 'Quité el código. El coach queda apagado en este teléfono.'); pintar();
+    },
+    ajNivel: (k) => { A.cambiarPreferencias((pr) => { pr.nivel = k; }); pintar(); },
     ajDiaRec: (i) => {
-      const r = rec(), n = Number(i);
-      if (r.dias.includes(n)) { if (r.dias.length === 1) return avisar('Deja al menos un día.'); r.dias = r.dias.filter((d) => d !== n); }
-      else r.dias = [...r.dias, n];
+      const { dias } = rec(), n = Number(i);
+      if (dias.includes(n) && dias.length === 1) return avisar('Deja al menos un día.');
+      A.cambiarPreferencias((pr) => { pr.entreno.dias = dias.includes(n) ? dias.filter((d) => d !== n) : [...dias, n]; });
       pintar();
     },
+    // El permiso se pide aquí mismo, en el toque, antes de cualquier espera
+    ajAvisosActivar: () => {
+      const av = ui.ajAv;
+      if (!av?.listo || av.ocupado) return;
+      const hecho = A.activar(av);
+      conAvisos('Activando las notificaciones.', async () => { if (await hecho) avisar('Notificaciones activadas.'); });
+    },
+    ajAvisosProbar: () => conAvisos('Enviando la prueba.', async () => { await A.probar(); avisar('Enviada. Debe llegarte en unos segundos.'); }),
+    ajAvisosQuitar: () => conAvisos('Desactivando.', async () => { await A.desactivar(); avisar('Notificaciones desactivadas.'); }),
+    ajAvisosReintentar: () => prepararAvisos(),
     ajRecordatorio: async () => {
       try {
         const r = rec(), ics = crearICS({ dias: r.dias, hora: r.hora, descripcion: 'Abre Palanca y mira qué toca hoy.' });
@@ -325,6 +423,8 @@ registrar({
     },
     ajInterruptor: (v, el) => { S.ajustes[el.dataset.opcion] = v; guardar(); pintar(); },
     ajLibras: (v) => { ui.ajLibras = v; if (ui.ajImport?.texto) ui.ajImport = leerImport(ui.ajImport.texto, v); pintar(); },
-    ajHora: (v) => { rec().hora = v; pintar(); },
+    ajHora: (v) => { if (v) A.cambiarPreferencias((pr) => { pr.entreno.hora = v; }); pintar(); },
+    ajHoraComida: (v) => { if (v) A.cambiarPreferencias((pr) => { pr.comida.hora = v; }); pintar(); },
+    ajAviso: (v, el) => { A.cambiarPreferencias((pr) => { pr[el.dataset.opcion].on = v; }); pintar(); },
   },
 });

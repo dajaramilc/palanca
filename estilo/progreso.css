@@ -160,3 +160,4 @@ dialog:has(.hoja.prog-anio-hoja) { max-height: none; height: 100dvh; margin: 0 a
 .prog-pie { flex-wrap: wrap; gap: 4px 16px; }
 .prog-fallo:empty { display: none; }
 .prog-fallo { color: var(--rojo); font-weight: 650; }
+.prog-mono .maniqui { width: 220px; height: 220px; margin-inline: auto; border-radius: 26px; }

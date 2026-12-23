@@ -1,7 +1,7 @@
 // Progreso: calendario del mes, racha y pausas, semana contra semana, volumen por músculo, un ejercicio en el tiempo, récords, logros, tu año, historial y otras actividades.
 import { S, $, ui, esc, num, uni, plural, fecha, registrar, cabecera, pintar, guardar, abrir, cerrar, avisar, accion } from '../nucleo/nucleo.js';
 import { voltear, contar, quieto } from '../nucleo/movimiento.js';
-import { icono, monigote, insignia, grafica, tono } from '../nucleo/dibujos.js';
+import { icono, insignia, grafica, tono, figuraEj } from '../nucleo/dibujos.js';
 import { cuerpo, lados } from '../nucleo/mapa.js';
 import { EJ, MUSCULOS } from '../datos/datos.js';
 import { clave, enLista, rachaDias, racha, enPausa, resumenAnual, vale } from '../logica/logica.js';
@@ -137,7 +137,7 @@ function ejercicioPlaca() {
 /* ---------- Récords ---------- */
 function recordsPlaca() {
   const r = G.recordsDe(S);
-  return `<section class="placa prog-records" data-k="records"><h2>Récords</h2>${r.length ? `<ul class="lista">${r.map((x) => `<li data-k="${x.ej}-${x.fecha}"><button class="item toca" data-a="ejercicio" data-x="${x.ej}">${monigote(EJ[x.ej].pose)}<span class="cuerpo-item"><b>${esc(EJ[x.ej].nombre)}</b><span class="tenue chico">${x.tipo}: ${x.texto}${x.antes ? `. Antes: ${x.antes}` : ''}</span></span><span class="dato num">${fecha(x.fecha, corta)}</span></button></li>`).join('')}</ul>`
+  return `<section class="placa prog-records" data-k="records"><h2>Récords</h2>${r.length ? `<ul class="lista">${r.map((x) => `<li data-k="${x.ej}-${x.fecha}"><button class="item toca" data-a="ejercicio" data-x="${x.ej}">${figuraEj(EJ[x.ej])}<span class="cuerpo-item"><b>${esc(EJ[x.ej].nombre)}</b><span class="tenue chico">${x.tipo}: ${x.texto}${x.antes ? `. Antes: ${x.antes}` : ''}</span></span><span class="dato num">${fecha(x.fecha, corta)}</span></button></li>`).join('')}</ul>`
     : '<p class="nota">Todavía no hay récords. Cada vez que superes tu mejor serie de un ejercicio, aparece aquí con su fecha. La primera vez que haces un ejercicio no cuenta como récord.</p>'}</section>`;
 }
 
@@ -183,7 +183,7 @@ function laminas(r) {
   const caras = [
     `<p class="prog-pre">${parcial ? 'Tu año hasta hoy' : 'Tu año'}</p><h3 class="prog-gigante">${r.anio}</h3><p class="prog-grande">${cuenta(r.dias)} ${r.dias === 1 ? 'día' : 'días'} con entreno</p><p>${plural(r.entrenos, 'entreno', 'entrenos')} en total.</p>`,
     `<p class="prog-pre">Tu trabajo</p><h3 class="prog-gigante">${cuenta(r.series)}</h3><p class="prog-grande">series</p><ul class="prog-datos"><li>${plural(r.reps, 'repetición', 'repeticiones')}</li>${r.segundos >= 60 ? `<li>${plural(Math.round(r.segundos / 60), 'minuto', 'minutos')} en posiciones sostenidas</li>` : ''}${r.kg ? `<li>${num(Math.round(r.kg))} kilos movidos con peso extra</li>` : ''}<li>${h} de entrenamiento</li></ul>`,
-    `<p class="prog-pre">Tu ejercicio del año</p>${fav ? `<div class="prog-mono" aria-hidden="true">${monigote(fav.pose, !quieto())}</div><h3 class="prog-grande">${esc(fav.nombre)}</h3><p>Lo hiciste en ${cuenta(r.favorito.veces)} ${r.favorito.veces === 1 ? 'entreno' : 'entrenos'}.</p>` : '<h3 class="prog-grande">Sin favorito todavía</h3>'}`,
+    `<p class="prog-pre">Tu ejercicio del año</p>${fav ? `<div class="prog-mono" aria-hidden="true">${figuraEj(fav, !quieto(), true)}</div><h3 class="prog-grande">${esc(fav.nombre)}</h3><p>Lo hiciste en ${cuenta(r.favorito.veces)} ${r.favorito.veces === 1 ? 'entreno' : 'entrenos'}.</p>` : '<h3 class="prog-grande">Sin favorito todavía</h3>'}`,
     `<p class="prog-pre">Cuándo entrenaste</p><h3 class="prog-gigante prog-mes">${fecha(new Date(r.anio, r.mes, 1), { month: 'long' })}</h3><p class="prog-grande">fue tu mes con más entrenos</p><ul class="prog-datos"><li>Tu día favorito: ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][r.diaSemana]}.</li>${r.larga?.min > 0 ? `<li>Tu entreno más largo: ${plural(r.larga.min, 'minuto', 'minutos')}, el ${fecha(r.larga.fecha)}.</li>` : ''}</ul>`,
     `<p class="prog-pre">Tu rango</p>${rangos}`,
     `<p class="prog-pre">Eso fue todo</p><h3 class="prog-grande">Tu ${r.anio} en Palanca</h3><p>Puedes compartirlo con quien quieras.</p><button class="boton" data-a="compartir" data-x="anio:${r.anio}">${icono('compartir')}Compartir mi año</button><button class="boton claro" data-a="cerrar">Cerrar</button>`,
@@ -316,7 +316,7 @@ function contenidoSesion() {
   const bloque = (it, n) => {
     const e = EJ[it.ej];
     if (!e) return `<div class="prog-bloque" data-k="i${n}"><p class="tenue">Un ejercicio que ya no existe, con ${plural(it.series.length, 'serie', 'series')} guardadas.</p></div>`;
-    return `<div class="prog-bloque" data-k="i${n}"><button class="item toca" data-a="ejercicio" data-x="${e.id}">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${plural(it.series.length, 'serie', 'series')}${e.unidad === 's' ? ', en segundos' : ''}</span></span>${icono('sigue')}</button>
+    return `<div class="prog-bloque" data-k="i${n}"><button class="item toca" data-a="ejercicio" data-x="${e.id}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${plural(it.series.length, 'serie', 'series')}${e.unidad === 's' ? ', en segundos' : ''}</span></span>${icono('sigue')}</button>
       <div class="opciones">${it.series.map((x, j) => chip(e, x, n, j)).join('')}</div>${edita?.n === n && it.series[edita.j] ? editor(e, it.series[edita.j]) : ''}</div>`;
   };
   return `<p class="tenue">${fecha(s.fecha, larga)}, ${hora(s.fecha)}</p>

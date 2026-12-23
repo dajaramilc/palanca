@@ -1,7 +1,7 @@
 // Niveles: tu rango total, por músculo y por palanca, con calculadora y comparación contigo mismo.
 import { S, ui, fuerza, esc, num, plural, fecha, registrar, cabecera, pintar, guardar, abrir, avisar } from '../nucleo/nucleo.js';
 import { voltear } from '../nucleo/movimiento.js';
-import { icono, monigote, insignia, palanca, ancho } from '../nucleo/dibujos.js';
+import { icono, insignia, palanca, ancho, figuraEj } from '../nucleo/dibujos.js';
 import { cuerpo, lados } from '../nucleo/mapa.js';
 import { EJ, FAMILIAS, MUSCULOS, TIPOS } from '../datos/datos.js';
 import { GRUPOS, grupoDe, rangoDe } from '../logica/rangos.js';
@@ -202,7 +202,7 @@ const material = () => { try { return rangoDe(fuerza().total)?.color; } catch { 
 
 /* ---------- Hoja de un músculo ---------- */
 // Fila de un ejercicio: abre su ficha. dato va a la derecha
-const filaEjercicio = (e, detalle, dato = '') => `<li data-k="${e.id}"><button class="item toca" data-a="ejercicio" data-x="${e.id}">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${detalle}</span></span>${dato ? `<span class="dato num">${esc(dato)}</span>` : ''}</button></li>`;
+const filaEjercicio = (e, detalle, dato = '') => `<li data-k="${e.id}"><button class="item toca" data-a="ejercicio" data-x="${e.id}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${detalle}</span></span>${dato ? `<span class="dato num">${esc(dato)}</span>` : ''}</button></li>`;
 // Un ejercicio o paso que da el rango del músculo, con el rango que tiene él solo
 function filaFuente(fuente, f) {
   const e = EJ[fuente.ej], marca = f.ej[fuente.ej], rango = rangoDe(marca ? marca.puntos : fuente.puntos);
@@ -244,7 +244,7 @@ function abrirMusculo(m) {
 /* ---------- Hoja de una palanca ---------- */
 function filaPaso(familia, indice, actual) {
   const p = FAMILIAS[familia].pasos[indice], e = EJ[p[0]], estado = N.estadoDePaso(actual, indice);
-  return `<li data-k="${p[0]}" class="niv-paso ${estado}" ${estado === 'aqui' ? 'aria-current="step"' : ''}>${monigote(e.pose)}
+  return `<li data-k="${p[0]}" class="niv-paso ${estado}" ${estado === 'aqui' ? 'aria-current="step"' : ''}>${figuraEj(e)}
     <div class="niv-paso-texto"><b>${p[1]}</b><span class="tenue chico num">${p[3]} a ${p[4]} ${unidades(e)}</span><span class="niv-estado">${estado === 'dominado' ? icono('listo') : ''}${ESTADOS[estado]}</span></div>
     ${estado === 'aqui' ? '' : `<button class="enlace" data-a="nivPaso" data-x="${familia},${indice}" aria-label="Estoy en el paso ${indice + 1}, ${esc(p[1])}">Estoy en este paso</button>`}</li>`;
 }

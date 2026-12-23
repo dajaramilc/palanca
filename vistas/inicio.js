@@ -1,7 +1,8 @@
 // Primer uso: siete pasos, una pantalla cada uno. Lo elegido vive en ui.alta hasta el final, cuando se guarda el perfil y los niveles.
 import { S, ui, $, registrar, completar, pintar, poner, ir, esc, plural, uni, accion } from '../nucleo/nucleo.js';
+import { cuenta, bloqueEntrar } from '../nucleo/cuenta.js';
 import { voltear, quieto } from '../nucleo/movimiento.js';
-import { icono, monigote, palanca } from '../nucleo/dibujos.js';
+import { icono, palanca, figuraEj } from '../nucleo/dibujos.js';
 import { FAMILIAS, EJ, EQUIPO, EQUIPO_DE, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
 import { enLista, inicioSemana, sugerir } from '../logica/logica.js';
 import { BASE, entrenoDe, hoyDe, minutos, semana } from '../logica/plan.js';
@@ -80,7 +81,9 @@ function principal(a, r) {
 function pasoDatos(a, r) {
   const error = (campo) => (r[campo] && a.tocado[campo] ? `<small class="alta-error" role="alert">${r[campo]}</small>` : '');
   const numero = (campo, titulo, ayuda, modo, largo) => `<label class="campo" for="alta-${campo}">${titulo}<input class="texto" id="alta-${campo}" name="${campo}" inputmode="${modo}" maxlength="${largo}" autocomplete="off" value="${esc(a[campo])}" data-e="altaDato" data-c="altaTocado" ${r[campo] ? 'aria-invalid="true"' : ''}><small>${ayuda}</small>${error(campo)}</label>`;
-  return `<form class="pila" data-f="altaForm">
+  // Solo en el primer inicio y si esta copia tiene Google configurado
+  const c = cuenta(), google = c.disponible && !c.sesion && !c.sinCuenta && !S.perfil;
+  return `${google ? `<section class="placa densa" data-k="cuenta"><h2>Guarda tu progreso</h2><p class="tenue">Con Google tus datos se copian solos y vuelven si cambias de teléfono.</p><div class="pila">${bloqueEntrar(true)}</div></section>` : ''}<form class="pila" data-f="altaForm">
     <section class="placa morada" data-k="nombre"><label class="campo" for="alta-nombre"><span class="alta-pregunta">¿Cómo te llamas?</span><input class="texto" id="alta-nombre" name="nombre" maxlength="30" autocomplete="given-name" enterkeyhint="next" placeholder="Tu nombre" value="${esc(a.nombre)}" data-e="altaDato"><small>Solo sirve para saludarte. Se queda en tu teléfono.</small></label></section>
     <section class="placa densa" data-k="sexo"><div class="campo" role="group" aria-labelledby="alta-sexo-t"><span id="alta-sexo-t">Sexo</span><div class="opciones">${ficha('altaSexo', 'h', 'Hombre', a.sexo === 'h')}${ficha('altaSexo', 'm', 'Mujer', a.sexo === 'm')}</div><small>Los puntajes y el gasto de energía en reposo lo usan.</small></div></section>
     <section class="placa" data-k="opcionales"><h2>Tres datos opcionales</h2><p class="tenue">Puedes dejarlos vacíos. Los cambias luego en tu perfil.</p>
@@ -126,7 +129,7 @@ function pasoNivel(a) {
   const fam = BASICAS[a.fam], F = FAMILIAS[fam], total = F.pasos.length, k = a.niveles[fam] ?? 0, e = EJ[F.pasos[k][0]];
   return `<section class="placa densa" data-k="palanca"><div id="alta-palanca" class="pila">
       <div class="fila"><h2>${F.nombre}</h2><span class="tenue chico num">Palanca ${a.fam + 1} de ${BASICAS.length}</span></div>
-      <div class="escenario">${monigote(e.pose, !quieto())}</div>
+      <div class="escenario">${figuraEj(e, !quieto(), true)}</div>
       <div class="alta-riel">${palanca(total - 1, k, k / (total - 1))}<input type="range" min="0" max="${total - 1}" step="1" value="${k}" data-e="altaNivel" aria-label="Tu paso en ${F.nombre.toLowerCase()}" aria-valuetext="Paso ${k + 1} de ${total}: ${esc(e.nombre)}"></div>
       <div class="fila chico tenue" aria-hidden="true"><span>${esc(EJ[F.pasos[0][0]].nombre)}</span><span>${esc(EJ[F.pasos[total - 1][0]].nombre)}</span></div>
       <div><h3>Paso ${k + 1} de ${total}: ${esc(e.nombre)}</h3><p>${esc(e.tecnica)}</p></div>
@@ -140,7 +143,7 @@ function pasoNivel(a) {
 const meta = (f, niveles, elegida, llena) => {
   const F = FAMILIAS[f], base = BASE[f], falta = base && (niveles[base[0]] ?? 0) < base[1];
   const texto = falta ? `Entra al plan cuando llegues a ${EJ[FAMILIAS[base[0]].pasos[base[1]][0]].nombre}.` : 'Entra al plan con tu paso actual.';
-  return `<li><button type="button" class="item toca" data-a="altaMeta" data-x="${f}" aria-pressed="${elegida}" ${!elegida && llena ? 'disabled' : ''}>${monigote(F.pose)}<span class="cuerpo-item"><b>${F.nombre}</b><span class="tenue chico">${texto}</span></span>${icono(elegida ? 'listo' : 'mas')}</button></li>`;
+  return `<li><button type="button" class="item toca" data-a="altaMeta" data-x="${f}" aria-pressed="${elegida}" ${!elegida && llena ? 'disabled' : ''}>${figuraEj(EJ[F.pasos.at(-1)[0]])}<span class="cuerpo-item"><b>${F.nombre}</b><span class="tenue chico">${texto}</span></span>${icono(elegida ? 'listo' : 'mas')}</button></li>`;
 };
 
 function pasoCuidados(a) {
@@ -160,7 +163,7 @@ function pasoResumen(a) {
   const estado = estadoDe(a), t = hoyDe(estado), p = estado.perfil, lista = (l, texto) => (l.length ? esc(enLista(l.map(texto))) : 'Ninguna');
   const fila = (i) => {
     const e = EJ[i.ej], s = sugerir(estado, i.ej, i);
-    return `<li><div class="item">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${esc(s.motivo)}</span></span><span class="dato num">${i.series} × ${s.r}${uni(e)}</span></div></li>`;
+    return `<li><div class="item">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${esc(s.motivo)}</span></span><span class="dato num">${i.series} × ${s.r}${uni(e)}</span></div></li>`;
   };
   const pendientes = p.metas.filter((f) => BASE[f] && (estado.niveles[BASE[f][0]] ?? 0) < BASE[f][1]).map((f) => FAMILIAS[f].nombre);
   return `<section class="placa densa" data-k="primero"><h2>${esc(t.nombre)}</h2>
