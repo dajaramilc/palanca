@@ -1,5 +1,5 @@
 // Hoy: saludo, semana, entreno del día y por qué toca.
-import { S, hoy, hayAcceso, ui, esc, num, uni, plural, fecha, registrar, cabecera, pintar, guardar, abrir, cerrar, avisar, api, ir, accion } from '../nucleo/nucleo.js';
+import { S, hoy, hayIA, ui, esc, num, uni, plural, fecha, registrar, cabecera, pintar, guardar, abrir, cerrar, avisar, api, ir, accion } from '../nucleo/nucleo.js';
 import { voltear } from '../nucleo/movimiento.js';
 import { icono, palanca, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, LUGARES, MUSCULOS } from '../datos/datos.js';
@@ -73,7 +73,7 @@ registrar({
     tiempo: (m) => { cerrar(); soloHoy({ minutos: Number(m) }); voltear('#entreno-hoy', pintar, 'X'); },
     quitarAjuste: () => { soloHoy({ ajuste: null }); voltear('#entreno-hoy', pintar, 'Y', -1); },
     hojaAjustar: () => {
-      if (!hayAcceso()) { ir('coach'); return avisar('Activa el coach para pedir cambios.'); }
+      if (!hayIA()) { ir('coach'); return avisar('Activa el coach para pedir cambios.'); }
       abrir('Pedir un cambio', () => (ui.ajustando ? '<p role="status">Rehaciendo tu entreno. Tarda unos segundos.</p>' : `<form data-f="ajustar" class="pila"><label class="campo">¿Qué cambió hoy?<textarea class="texto" name="pedido" rows="3" placeholder="Tengo 20 minutos y no hay barra" required></textarea></label><button class="boton">Rehacer el entreno</button></form><div class="opciones">${['Solo tengo 25 minutos', 'Hoy no tengo barra', 'Quiero algo más suave'].map((x) => `<button class="ficha" data-a="pedirAjuste" data-x="${x}">${x}</button>`).join('')}</div>`));
     },
     pedirAjuste: async (pedido) => {

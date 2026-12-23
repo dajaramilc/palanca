@@ -1,5 +1,5 @@
 // Coach: conversación con apuntes propios, propuestas de entreno y control de privacidad.
-import { S, $, ui, vista, hoy, fuerza, esc, plural, registrar, cabecera, pintar, guardar, abrir, avisar, api, ir, hayAcceso } from '../nucleo/nucleo.js';
+import { S, $, ui, vista, hoy, fuerza, esc, plural, registrar, cabecera, pintar, guardar, abrir, avisar, api, ir, hayIA } from '../nucleo/nucleo.js';
 import { voltear, quieto, LLEGA } from '../nucleo/movimiento.js';
 import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, FAMILIAS, MUSCULOS, ZONAS } from '../datos/datos.js';
@@ -229,7 +229,7 @@ function vistaConversacion() {
 }
 
 function pieCoach() {
-  if (!hayAcceso()) return '';
+  if (!hayIA()) return '';
   return `<div class="coach-barra" data-k="coach-barra">
     <form class="coach-form vidrio" data-f="enviarCoach">
       <label class="coach-etiqueta" for="coach-entrada">Mensaje para el coach</label>
@@ -326,7 +326,7 @@ async function consultarCoach() {
     if (S.chat.length > MAX_CHAT) S.chat = S.chat.slice(-MAX_CHAT);
     guardar();
   } catch (e) {
-    if (!hayAcceso()) {
+    if (!hayIA()) {
       // api() quitó el código tras un 401: volvemos a la tarjeta de código explicando por qué
       ui.errorCodigo = e.message;
     } else {
@@ -386,7 +386,7 @@ registrar({
     coach: {
       lugar: 'coach',
       menu: false,
-      html: () => `<div class="coach-vista" data-k="coach-vista">${cabecera('Coach', 'Apuntes y ajustes', 'hoy')}${hayAcceso() ? vistaConversacion() : vistaSinCodigo()}</div>`,
+      html: () => `<div class="coach-vista" data-k="coach-vista">${cabecera('Coach', 'Apuntes y ajustes', 'hoy')}${hayIA() ? vistaConversacion() : vistaSinCodigo()}</div>`,
       pie: pieCoach,
       al: () => {
         if (vista !== 'coach') return;

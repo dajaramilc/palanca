@@ -1,5 +1,5 @@
 // Web Push en el teléfono: suscribirse, mandar el resumen al servidor y abrir Hoy al tocar un aviso.
-import { S, ir, vista, api, hayAcceso } from './nucleo.js';
+import { S, ir, vista, api, hayAcceso, leerCuenta } from './nucleo.js';
 import { estadoAvisos, preferenciasIniciales } from '../logica/avisos.js';
 import { instalada, esIphone } from './instalar.js';
 
@@ -20,7 +20,7 @@ export function cambiarPreferencias(cambio) {
 export function impedimento() {
   if (esIphone && !instalada) return 'instalar';
   if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return 'soporte';
-  if (!hayAcceso()) return 'codigo';
+  if (leerCuenta().disponible ? !leerCuenta().sesion : !hayAcceso()) return leerCuenta().disponible ? 'cuenta' : 'codigo';
   if (Notification.permission === 'denied') return 'negado';
   return null;
 }
@@ -80,7 +80,8 @@ export async function desactivar() {
 
 // Manda el resumen si algo cambió (siempre, al abrir). Sin internet no molesta: se reintenta después
 export async function sincronizar(siempre = false) {
-  if (!activas() || !hayAcceso() || Notification?.permission !== 'granted') return;
+  const c = leerCuenta();
+  if (!activas() || !hayAcceso() || (c.disponible && !c.sesion) || c.ajena || Notification?.permission !== 'granted') return;
   try {
     const sub = await suscripcion();
     if (sub) await enviar(sub, !siempre);

@@ -1,5 +1,5 @@
 // Perfil y ajustes: nueve grupos, cada uno en su hoja, para no hacer una lista infinita. Copias, importación y notificaciones viven aquí.
-import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, volver, entregar, api, esc, num, plural, fecha, hayAcceso } from '../nucleo/nucleo.js';
+import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, volver, entregar, api, esc, num, plural, fecha, hayIA } from '../nucleo/nucleo.js';
 import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, EQUIPO, FAMILIAS, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
 import { clave, estadoInicial } from '../logica/logica.js';
@@ -99,9 +99,9 @@ function tema() {
 function coach() {
   let bloque;
   if (ui.ajCoachOcupado) bloque = '<p class="nota" role="status">Comprobando el código.</p>';
-  else if (!S.codigo && hayAcceso()) bloque = '<p class="nota" role="status">El coach responde con tu cuenta de Google.</p>';
+  else if (!S.codigo && hayIA()) bloque = '<p class="nota" role="status">El coach responde con tu cuenta de Google.</p>';
   else if (S.codigo) bloque = '<p class="nota" role="status">El coach responde en este teléfono.</p><button type="button" class="enlace rojo" data-a="ajCoachQuitar" data-seguro="Toca otra vez para quitar el código">Quitar el código</button>';
-  else bloque = '<p class="tenue">Pide el código de acceso a quien publicó tu copia de Palanca. Sin código, el coach no responde.</p><form class="pila" data-f="ajCoach"><label class="campo" for="aj-codigo">Código de acceso<input class="texto" id="aj-codigo" name="codigo" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Se guarda en este teléfono.</small></label><button class="boton">Activar coach</button></form>';
+  else bloque = '<p class="tenue">El coach usa IA y funciona con un código de acceso, que te da quien publicó esta app. Lo demás funciona sin él.</p><form class="pila" data-f="ajCoach"><label class="campo" for="aj-codigo">Código de acceso<input class="texto" id="aj-codigo" name="codigo" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Se guarda en este teléfono.</small></label><button class="boton">Activar coach</button></form>';
   return `${bloque}<h3>Compartir</h3><div class="pila">${interruptor('compartir', 'El coach puede ver mis medidas y mi comida', 'Estatura, edad, peso, cintura y último escaneo.')}</div>`;
 }
 
@@ -120,6 +120,7 @@ function estadoNotificaciones() {
   if (falta === 'instalar') return nota('En iPhone las notificaciones solo funcionan con la app instalada. En Safari toca Compartir, luego «Agregar a inicio», y abre Palanca desde ese icono.');
   if (falta === 'soporte') return nota('Este navegador no permite notificaciones. En iPhone hace falta iOS 16.4 o más reciente.');
   if (falta === 'codigo') return `${nota('Para enviarlas hace falta el código del coach.')}<button type="button" class="boton" data-a="ajGrupo" data-x="coach">Escribir el código</button>`;
+  if (falta === 'cuenta') return `${nota('Para enviarlas hace falta que entres con Google.')}<button type="button" class="boton" data-a="ajGrupo" data-x="cuenta">Entrar con Google</button>`;
   if (falta === 'negado') return nota('El permiso está apagado. En tu iPhone abre Ajustes, Notificaciones, Palanca, y activa «Permitir notificaciones». Luego vuelve aquí.', 'alert');
   if (av.error) return `${nota(esc(av.error), 'alert')}<button type="button" class="boton" data-a="ajAvisosReintentar">Intentar otra vez</button>${A.activas() ? '<button type="button" class="enlace rojo" data-a="ajAvisosQuitar">Desactivar</button>' : ''}`;
   if (!av.listo || av.ocupado) return nota(av.ocupado || 'Revisando las notificaciones.');
@@ -181,9 +182,9 @@ function copia() {
 
 function privacidad() {
   return `<h3>Se queda en este teléfono</h3><p>Tu perfil, entrenos, pesos, medidas, notas y fotos. Sin internet la app sigue funcionando.</p>
-    <h3>Sale del teléfono</h3><p>Solo lo que preguntas al coach y las fotos que eliges analizar. Pasa por tu servidor y llega a Google. Si Gemini no responde, puede ir a NVIDIA. Las fotos del escaneo salen con la cara tapada.</p>
-    <h3>Notificaciones</h3><p>Si las activas, tu servidor guarda los días y horas que eliges, tu zona horaria, la fecha de tu última actividad y de tu última comida, los días de racha y las fechas de pausa. Nada de nombre, medidas ni fotos.</p>
-    ${C.cuenta().disponible ? '<h3>Copia en la nube</h3><p>Si entras con Google, tu servidor guarda tu correo y las últimas 5 copias de tu perfil, entrenos, pesos, medidas, comidas, notas y chat. Las fotos y el código no viajan. La borras desde Cuenta.</p>' : ''}
+    <h3>Sale del teléfono</h3><p>Solo lo que preguntas al coach y las fotos que eliges analizar. Pasa por el servidor de Palanca y llega a Google. Si Gemini no responde, puede ir a NVIDIA. Las fotos del escaneo salen con la cara tapada.</p>
+    <h3>Notificaciones</h3><p>Si las activas, el servidor de Palanca guarda los días y horas que eliges, tu zona horaria, la fecha de tu última actividad y de tu última comida, los días de racha y las fechas de pausa. Nada de nombre, medidas ni fotos.</p>
+    ${C.cuenta().disponible ? '<h3>Copia en la nube</h3><p>Si entras con Google, el servidor de Palanca guarda tu correo y las últimas 5 copias de tu perfil, entrenos, pesos, medidas, comidas, notas y chat. Las fotos y el código no viajan. Cada cuenta ve solo lo suyo; quien administra el servidor podría acceder a lo guardado. La borras desde Cuenta.</p>' : ''}
     <p class="nota">Sin código de coach ni sesión, nada sale del teléfono hacia la IA.</p>
     <h3>Nivel gratuito de Gemini</h3><p>Google puede usar lo que se envía para mejorar sus productos, y puede haber revisión humana. No envíes datos sensibles ni personales.</p>`;
 }
@@ -198,6 +199,7 @@ function acerca() {
 function grupoCuenta() {
   const c = C.cuenta();
   if (!c.sesion) return `<p class="tenue">Entra con Google y tus datos se copian solos. Sin cuenta, la app funciona igual.</p><div class="pila">${C.bloqueEntrar()}</div>`;
+  if (c.ajena) return C.bloqueAjena();
   const v = ui.ajVersiones;
   return `<p class="nota" role="status">Entraste como <b>${esc(c.correo)}</b>.</p>
     <p class="tenue">${C.ultimaCopia()} Las fotos y el código no se copian.</p>
@@ -222,7 +224,7 @@ const GRUPOS = {
   entreno: ['Entreno', () => 'Sonido, voz, esfuerzo y puntajes', entreno],
   tema: ['Apariencia', () => TEMAS[window.palancaTema.leer()], tema],
   movimiento: ['Movimiento', () => (S.ajustes.movimiento === 'suave' ? 'Suave, sin giros' : 'Completo'), movimiento],
-  coach: ['Coach', () => (hayAcceso() ? 'Activo en este teléfono' : 'Sin activar'), coach],
+  coach: ['Coach', () => (hayIA() ? 'Activo en este teléfono' : 'Sin activar'), coach],
   cuenta: ['Cuenta', () => (C.cuenta().sesion ? C.cuenta().correo || 'Sesión abierta' : 'Sin entrar'), grupoCuenta],
   avisos: ['Notificaciones', () => (A.activas() ? 'Activas en este teléfono' : 'Sin activar'), notificaciones],
   copia: ['Tus datos', () => plural(S.sesiones.length, 'entreno guardado', 'entrenos guardados'), copia],
@@ -365,7 +367,7 @@ registrar({
     ajTema: (t) => { window.palancaTema.poner(t); pintar(); },
     ajMovimiento: (v) => { S.ajustes.movimiento = v; document.documentElement.dataset.movimiento = v; guardar(); pintar(); },
     ajCoachQuitar: async () => {
-      const habia = A.activas();
+      const habia = A.activas() && !C.cuenta().sesion;
       if (habia) await A.desactivar(); // sin código ya no se podrían poner al día
       S.codigo = ''; guardar(); avisar(habia ? 'Quité el código. El coach y las notificaciones quedan apagados.' : 'Quité el código. El coach queda apagado en este teléfono.'); pintar();
     },

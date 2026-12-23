@@ -1,5 +1,5 @@
 // Escaneo corporal: antes de empezar, cámara con guía, repaso, medida y resultado. Solo para mayores de edad.
-import { S, $, $$, ui, esc, num, fecha, registrar, cabecera, ir, pintar, guardar, avisar, api, hayAcceso } from '../nucleo/nucleo.js';
+import { S, $, $$, ui, esc, num, fecha, registrar, cabecera, ir, pintar, guardar, avisar, api, hayIA } from '../nucleo/nucleo.js';
 import { voltear, quieto, LLEGA } from '../nucleo/movimiento.js';
 import { icono, anillo } from '../nucleo/dibujos.js';
 import { elegirFotos, reducir, enBase64, guardarFoto, foto as leerGuardada, urlDe, borrarFoto } from '../nucleo/fotos.js';
@@ -56,7 +56,7 @@ function intro(f) {
       <section class="placa densa" data-k="privacidad"><fieldset class="pila"><legend>Tus fotos</legend>
         ${modo(f, 'local', 'Medir solo en el teléfono', 'Nada sale de aquí. Sacas proporciones, simetría y postura.')}
         ${modo(f, 'ia', 'Medir y pedir valoración a la IA', PRIVACIDAD)}</fieldset>
-        ${f.modo === 'ia' && !hayAcceso() ? `<label class="campo" data-k="codigo">Código de acceso<input class="texto" type="password" name="codigo" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(f.codigo)}" data-e="escDato"><small>Es el mismo que activa el coach.</small></label>` : ''}</section>
+        ${f.modo === 'ia' && !hayIA() ? `<label class="campo" data-k="codigo">Código de acceso<input class="texto" type="password" name="codigo" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(f.codigo)}" data-e="escDato"><small>Es el mismo que activa el coach.</small></label>` : ''}</section>
       <section class="placa" data-k="hoy"><h2>Tus datos de hoy</h2><div class="esc-dos">${dato('altura', 'Estatura en cm', f, 5)}${dato('peso', 'Peso en kg', f, 5)}</div></section>
       ${f.error ? `<p class="nota" data-k="error" role="alert">${esc(f.error)}</p>` : ''}
       ${bajado ? '' : `<p class="nota" data-k="descarga">La primera vez descargo el medidor, hasta ${PESO_MB} MB. Con wifi va mejor.</p>`}
@@ -295,7 +295,7 @@ function valoracion(e, v) {
   const ia = e.ia, aviso = e.iaAviso ? `<p class="nota" role="status">${esc(e.iaAviso)}</p>` : '';
   if (!ia) return `<section class="placa morada" data-k="sin-ia"><h2>Valoración de la IA</h2>${aviso || '<p>Este escaneo tiene solo lo medido en tu teléfono.</p>'}
     <p class="tenue chico">${PRIVACIDAD}</p>
-    ${v.pideCodigo && !hayAcceso() ? `<form class="pila" data-k="codigo" data-f="escCodigo"><label class="campo">Código de acceso<input class="texto" type="password" name="codigo" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><button class="boton claro">Activar y pedir valoración</button></form>`
+    ${v.pideCodigo && !hayIA() ? `<form class="pila" data-k="codigo" data-f="escCodigo"><label class="campo">Código de acceso<input class="texto" type="password" name="codigo" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><button class="boton claro">Activar y pedir valoración</button></form>`
     : `<button class="boton claro" data-k="pedir" data-a="escPedirIA" ${v.pidiendo ? 'disabled' : ''}>${v.pidiendo ? 'La IA está mirando, tarda entre 10 y 60 segundos' : 'Pedir valoración a la IA'}</button>`}</section>`;
   const vistos = Object.entries(GRUPOS_IA).filter(([k]) => Number.isFinite(ia.grupos?.[k]));
   return `<section class="placa morada esc-ia" data-k="ia"><h2>Valoración de la IA</h2>${aviso}
@@ -471,7 +471,7 @@ registrar({
       if (i < 0) l.push(m); else l.splice(i, 1);
       guardar(); pintar(); avisar(i < 0 ? `Tu plan ahora le da prioridad a ${nombre}.` : `Quitaste la prioridad de ${nombre}.`);
     },
-    escPedirIA: () => { if (hayAcceso()) return valorar(); ui.ver.pideCodigo = true; pintar(); },
+    escPedirIA: () => { if (hayIA()) return valorar(); ui.ver.pideCodigo = true; pintar(); },
     escBorrar: async (t) => {
       const i = S.escaneos.findIndex((x) => x.t === Number(t));
       if (i < 0) return;
@@ -494,10 +494,10 @@ registrar({
       if (f.probando || !adulto()) return;
       if (!(altura >= 100 && altura <= 230)) return falta('Escribe tu estatura en centímetros, entre 100 y 230.');
       if (!(peso >= 30 && peso <= 300)) return falta('Escribe tu peso en kilos, entre 30 y 300.');
-      if (f.modo === 'ia' && !hayAcceso() && !f.codigo.trim()) return falta('Para la valoración de la IA escribe tu código de acceso, o elige medir solo en el teléfono.');
+      if (f.modo === 'ia' && !hayIA() && !f.codigo.trim()) return falta('Para la valoración de la IA escribe tu código de acceso, o elige medir solo en el teléfono.');
       // Sonido y voz se preparan dentro del toque, como pide iOS
       prepararSonido(); if (f.voz) hablar('Vamos', true);
-      if (f.modo === 'ia' && !hayAcceso()) {
+      if (f.modo === 'ia' && !hayIA()) {
         S.codigo = f.codigo.trim(); f.probando = true; f.error = ''; pintar();
         try { await api('estado'); guardar(); } catch (e) { S.codigo = ''; f.probando = false; return falta(e.message); }
         f.probando = false;

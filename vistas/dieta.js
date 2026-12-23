@@ -1,5 +1,5 @@
 // El plan se edita en borrador. Los menús y las compras usan la última meta guardada.
-import { S, ui, vista, esc, num, plural, fecha, registrar, cabecera, ir, pintar, guardar, abrir, volver, cerrar, avisar, api, entregar, hayAcceso } from '../nucleo/nucleo.js';
+import { S, ui, vista, esc, num, plural, fecha, registrar, cabecera, ir, pintar, guardar, abrir, volver, cerrar, avisar, api, entregar, hayIA } from '../nucleo/nucleo.js';
 import { voltear } from '../nucleo/movimiento.js';
 import { anillo, grafica, icono } from '../nucleo/dibujos.js';
 import { clave, inicioSemana } from '../logica/logica.js';
@@ -257,7 +257,7 @@ function ideasDieta() {
   const idea = ui.ideaDieta = { dia, comida: comidas.find((c) => !delMenu().some((m) => m.comida === c.id && (m.hecha || m.fija)))?.id || comidas[0].id, tengo: '' };
   abrir('Ideas con lo que tengo', () => {
     const error = idea.error ? `<p role="status" class="nota">${esc(idea.error)}</p>` : '';
-    if (!hayAcceso()) return error + '<p>Escribe tu código de acceso en el Coach para pedir ideas. El menú del día funciona sin código.</p><button class="boton" data-a="ir" data-x="coach">Activar el Coach</button>';
+    if (!hayIA()) return error + '<p>Escribe un código de acceso en el Coach para pedir ideas. El menú del día funciona sin código.</p><button class="boton" data-a="ir" data-x="coach">Activar el Coach</button>';
     if (idea.espera) return '<p role="status">Buscando ideas y ajustando las porciones.</p>';
     return `<form class="pila" data-f="pedirIdeas">${opcion('comida', 'Comida', idea.comida, Object.fromEntries(comidas.map((c) => [c.id, c.nombre])), 'comidaIdea')}
       <label class="campo">Ingredientes disponibles<textarea class="texto" required name="tengo" placeholder="Huevos, arroz y tomate">${esc(idea.tengo)}</textarea></label>
