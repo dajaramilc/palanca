@@ -1,6 +1,6 @@
 // Primer uso: siete pasos, una pantalla cada uno. Lo elegido vive en ui.alta hasta el final, cuando se guarda el perfil y los niveles.
 import { S, ui, $, registrar, completar, pintar, poner, ir, esc, plural, uni, accion } from '../nucleo/nucleo.js';
-import { cuenta, bloqueEntrar } from '../nucleo/cuenta.js';
+import { cuenta, bloqueEntrar, comprobando } from '../nucleo/cuenta.js';
 import { voltear, quieto } from '../nucleo/movimiento.js';
 import { icono, palanca, figuraEj } from '../nucleo/dibujos.js';
 import { FAMILIAS, EJ, EQUIPO, EQUIPO_DE, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
@@ -81,9 +81,7 @@ function principal(a, r) {
 function pasoDatos(a, r) {
   const error = (campo) => (r[campo] && a.tocado[campo] ? `<small class="alta-error" role="alert">${r[campo]}</small>` : '');
   const numero = (campo, titulo, ayuda, modo, largo) => `<label class="campo" for="alta-${campo}">${titulo}<input class="texto" id="alta-${campo}" name="${campo}" inputmode="${modo}" maxlength="${largo}" autocomplete="off" value="${esc(a[campo])}" data-e="altaDato" data-c="altaTocado" ${r[campo] ? 'aria-invalid="true"' : ''}><small>${ayuda}</small>${error(campo)}</label>`;
-  // Solo en el primer inicio y si esta copia tiene Google configurado
-  const c = cuenta(), google = c.disponible && !c.sesion && !c.sinCuenta && !S.perfil;
-  return `${google ? `<section class="placa densa" data-k="cuenta"><h2>Guarda tu progreso</h2><p class="tenue">Con Google tus datos se copian solos y vuelven si cambias de teléfono.</p><div class="pila">${bloqueEntrar(true)}</div></section>` : ''}<form class="pila" data-f="altaForm">
+  return `<form class="pila" data-f="altaForm">
     <section class="placa morada" data-k="nombre"><label class="campo" for="alta-nombre"><span class="alta-pregunta">¿Cómo te llamas?</span><input class="texto" id="alta-nombre" name="nombre" maxlength="30" autocomplete="given-name" enterkeyhint="next" placeholder="Tu nombre" value="${esc(a.nombre)}" data-e="altaDato"><small>Solo sirve para saludarte. Se queda en tu teléfono.</small></label></section>
     <section class="placa densa" data-k="sexo"><div class="campo" role="group" aria-labelledby="alta-sexo-t"><span id="alta-sexo-t">Sexo</span><div class="opciones">${ficha('altaSexo', 'h', 'Hombre', a.sexo === 'h')}${ficha('altaSexo', 'm', 'Mujer', a.sexo === 'm')}</div><small>Los puntajes y el gasto de energía en reposo lo usan.</small></div></section>
     <section class="placa" data-k="opcionales"><h2>Tres datos opcionales</h2><p class="tenue">Puedes dejarlos vacíos. Los cambias luego en tu perfil.</p>
@@ -209,8 +207,18 @@ function terminar() {
   ir('hoy', null, 'cuelga');
 }
 
+// Lo primero que se ve en un teléfono nuevo: entrar con Google. Al volver con la sesión, cuenta.js trae la copia y sigue
+function entrada() {
+  const c = cuenta(), espera = c.sesion ? 'Buscando tu copia.' : !c.disponible && comprobando() ? 'Un momento.' : '';
+  return `<header class="cabecera"><div><h1>Tu cuenta</h1></div></header>
+    <section class="placa densa" data-k="cuenta"><h2>Guarda tu progreso</h2>
+      <p>Tus entrenos, medidas y comidas se copian solos y vuelven si cambias de teléfono. Las fotos se quedan en este.</p>
+      ${espera ? `<p class="nota" role="status">${espera}</p><button type="button" class="enlace" data-a="cuentaSin">Seguir sin esperar</button>` : `<div class="pila">${bloqueEntrar(true)}</div>`}</section>`;
+}
+
 registrar({
   vistas: {
+    entrada: { menu: false, lugar: 'inicio', html: entrada },
     inicio: {
       menu: false, lugar: 'inicio',
       html: () => {

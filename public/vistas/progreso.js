@@ -107,7 +107,7 @@ function volumenPlaca() {
   return `<section class="placa prog-vol" data-k="volumen"><h2>Volumen por músculo</h2>
     <div class="segmentos" style="--n:2;--i:${p.dias === 7 ? 0 : 1}" role="group" aria-label="Periodo del volumen">${[7, 28].map((d) => `<button data-a="progVol" data-x="${d}" aria-pressed="${p.dias === d}">${d} días</button>`).join('')}</div>
     <div class="prog-vol-cuerpo"><div class="prog-vol-mapa">${mapa}${lados('volumen')}</div>
-      <div class="prog-vol-datos"><p class="prog-gran"><b class="num" data-cuenta>${v.series}</b> series en ${p.dias} días</p><p class="tenue">Tu meta es de ${v.bajo} a ${v.alto} series por semana en cada músculo. Mientras más oscuro el morado, más series.</p>${detalle}</div></div>
+      <div class="prog-vol-datos"><p class="prog-gran"><b class="num" data-cuenta>${v.series}</b> series en ${p.dias} días</p><p class="tenue">Tu meta es de ${v.bajo} a ${v.alto} series por semana en cada músculo. Mientras más intenso el morado, más series.</p>${detalle}</div></div>
     <p class="tenue chico">${p.dias === 7 ? 'Series de los últimos 7 días.' : 'Promedio de series por semana en los últimos 28 días.'} La franja blanca marca tu meta.</p>
     <ul class="prog-musc">${visibles.map(fila).join('')}</ul>
     <button class="enlace" data-a="progTodos" aria-expanded="${p.todos}">${p.todos ? 'Ver menos músculos' : `Ver los ${v.musculos.length} músculos`}</button></section>`;

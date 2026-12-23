@@ -1,0 +1,24 @@
+/* Lo que el cambio de variables no alcanza a resolver de noche: la escena, los degradados del SVG y unas pocas placas */
+[data-tema='oscuro'] .escena {
+  background:
+    radial-gradient(95vmax 60vmax at 104% -6%, #4a2a94 0, #4a2a9400 62%),
+    radial-gradient(80vmax 70vmax at -20% 108%, #0f5a51 0, #0f5a5100 70%),
+    linear-gradient(180deg, #18122f 0, #14102a 40%, #0d0a1d 100%);
+}
+[data-tema='oscuro'] .barra { background: linear-gradient(180deg, #4d4870 0, #a8a4c6 16%, #77729a 34%, #4c476e 58%, #25213f 82%, #3d3860 100%); }
+[data-tema='oscuro'] .chico.canto { background: #2d2650; } [data-tema='oscuro'] .chico.canto:nth-child(odd) { background: #3b3366; }
+[data-tema='oscuro'] .chico.cara { background: radial-gradient(circle, transparent 0 80%, #6a5fa0 82% 86%, #2d2650 88% 90%, transparent 92%), radial-gradient(circle, var(--hueco) 0 20%, #2d2650 21% 24%, transparent 25%), #453c75; box-shadow: 0 0 0 1px #2d2650, 10px 16px 26px 4px #05021280; }
+[data-tema='oscuro'] .escena[data-lugar='comida'] { --hueco: #4d4380; }
+[data-tema='oscuro'] dialog::backdrop { background: rgb(5 2 18 / .62); }
+[data-tema='oscuro'] .placa.tinta { background: linear-gradient(168deg, rgb(74 60 134 / .82), rgb(38 30 76 / .9)); }
+[data-tema='oscuro'] select.texto { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3f0ff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+[data-tema='oscuro'] #g-figura stop { stop-color: #4a4180; } [data-tema='oscuro'] #g-figura stop:first-child { stop-color: #6d62a8; } [data-tema='oscuro'] #g-figura stop:last-child { stop-color: #332b60; }
+[data-tema='oscuro'] #g-area stop { stop-color: #a27af4; }
+[data-tema='oscuro'] .grafica .traza { stroke: #a883f5; } [data-tema='oscuro'] .grafica circle:not(.ultimo) { fill: #a883f5; }
+[data-tema='oscuro'] .palanca .riel { stroke: #6d63a0; } [data-tema='oscuro'] .palanca .hecho { stroke: #a883f5; }
+[data-tema='oscuro'] .racha-hoy svg { color: var(--morado-texto); }
+[data-tema='oscuro'] .prog-habilidades { background: linear-gradient(170deg, #4a3f82, #2a2354); }
+[data-tema='oscuro'] .prog-salud { background: linear-gradient(170deg, #17635a, #0e3d3c); }
+[data-tema='oscuro'] .insignia.grande svg { filter: drop-shadow(0 7px 8px rgb(3 1 12 / .6)); }
+/* La ficha elegida es oscura de día; de noche se perdería, así que va en morado */
+[data-tema='oscuro'] :is(input:checked + .ficha, .ficha[aria-pressed='true'], .ficha[aria-current], .activos .ficha) { background: linear-gradient(180deg, #8f5cf0, #6b35d2); }

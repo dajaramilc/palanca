@@ -24,6 +24,10 @@ Una barra cargada con un disco vive detrás de cada pantalla. Cambia de lugar, d
 
 En Nutrición: proteína morado, carbohidratos menta, grasa coral.
 
+### Modo oscuro
+
+`tema.js` pone `data-tema` antes de pintar: sigue al teléfono o lo elegido en Ajustes › Apariencia. `:root[data-tema='oscuro']` en `base.css` cambia las variables; `oscuro.css` cubre la escena y los degradados. En estilos nuevos usa `rgb(var(--capa) / a)` para superficies, `--raya` para bordes, `--sombra` para sombras y `--brillo` para el canto; `--noche` es el texto oscuro sobre menta, igual en los dos modos.
+
 ## Placas
 
 - Clara: contenido. Morada: lo que pasa ahora. Tinta: resumen. Menta: solo para lo hecho.

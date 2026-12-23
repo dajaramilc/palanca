@@ -36,7 +36,7 @@
 .letras text { font: 800 25px Archivo, sans-serif; font-stretch: 108%; letter-spacing: 1px; fill: color-mix(in oklab, var(--m) 62%, #12042f); }
 .luz { background: linear-gradient(128deg, #ffffffb8 4%, #ffffff30 30%, #ffffff00 46%, #16063800 58%, #16063866 96%); }
 .chico.canto { background: #b7b5cb; } .chico.canto:nth-child(odd) { background: #d2d0e0; }
-.chico.cara { background: radial-gradient(circle, transparent 0 80%, #fff 82% 86%, #c9c7da 88% 90%, transparent 92%), radial-gradient(circle, var(--hueco) 0 20%, #dfdeea 21% 24%, transparent 25%), #f1f0f7; box-shadow: 0 0 0 1px #c9c7da, 10px 16px 26px 4px color-mix(in oklab, var(--m) 40%, #16063890); }
+.chico.cara { background: radial-gradient(circle, transparent 0 80%, rgb(var(--capa-luz)) 82% 86%, #c9c7da 88% 90%, transparent 92%), radial-gradient(circle, var(--hueco) 0 20%, #dfdeea 21% 24%, transparent 25%), #f1f0f7; box-shadow: 0 0 0 1px #c9c7da, 10px 16px 26px 4px color-mix(in oklab, var(--m) 40%, #16063890); }
 .tope.canto { background: #100c22; } .tope.canto:nth-child(odd) { background: #2f2756; }
 .tope.cara { background: radial-gradient(circle, #c5cad9 0 27%, #100c22 30%, #372e63 60%, #1b1636 100%); }
 /* La otra carga, lejos y desenfocada, da profundidad detrás de las placas */

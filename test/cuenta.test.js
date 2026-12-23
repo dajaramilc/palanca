@@ -420,3 +420,20 @@ test('decidir: si solo cambiaron ajustes en un lado y un entreno en el otro, se 
   assert.equal(d.accion, 'unir');
   assert.deepEqual([d.datos.sesiones.length, d.datos.favoritos, d.datos.chat.length], [2, ['dom'], 1]);
 });
+
+test('la sesión se alarga sola con el uso, como mucho una vez al día', async (t) => {
+  conGoogle(t);
+  const e = entorno(), cookie = await e.sesionNueva();
+  assert.equal((await e.pedir('cuenta', { cookie })).headers.get('set-cookie'), null, 'recién entrado no hace falta');
+  const DIA = 86400e3, guardadas = e.mapa.get('sesiones'), [hash] = Object.keys(guardadas);
+  e.mapa.set('sesiones', { [hash]: Date.now() + 20 * DIA });
+  const r = await e.pedir('cuenta', { cookie });
+  assert.equal((await r.json()).sesion, true);
+  assert.match(r.headers.get('set-cookie'), /^__Host-sesion=[\w-]{43}; .*Max-Age=15552000; HttpOnly; Secure/);
+  assert.equal(r.headers.get('set-cookie').split(';')[0], cookie);
+  assert.ok(e.mapa.get('sesiones')[hash] > Date.now() + 179 * DIA);
+  e.mapa.set('sesiones', { [hash]: Date.now() - 1 });
+  const vencida = await e.pedir('cuenta', { cookie });
+  assert.equal((await vencida.json()).sesion, false);
+  assert.equal(vencida.headers.get('set-cookie'), null, 'una vencida no revive');
+});

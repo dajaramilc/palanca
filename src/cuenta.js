@@ -90,8 +90,18 @@ export class Cuenta {
   async estado(req) {
     const disponible = Boolean(this.env.GOOGLE_CLIENT_ID);
     if (!disponible) return json({ disponible });
-    const dueno = await this.guarda.get('dueno'), sesion = Boolean(await this.sesion(req));
-    return json({ disponible, vinculada: Boolean(dueno), sesion, ...(sesion && { correo: dueno.correo }) });
+    const dueno = await this.guarda.get('dueno'), hash = await this.sesion(req), sesion = Boolean(hash);
+    const r = json({ disponible, vinculada: Boolean(dueno), sesion, ...(sesion && { correo: dueno.correo }) });
+    if (!sesion) return r;
+    // Mientras se use la app, la sesión no vence: se alarga como mucho una vez al día
+    const sesiones = await this.leer('sesiones', {}), hasta = Date.now() + SESION * 1000;
+    if (hasta - sesiones[hash] > 86400e3) {
+      await this.guarda.put('sesiones', { ...sesiones, [hash]: hasta });
+      const con = new Response(r.body, r);
+      con.headers.append('set-cookie', ponerGalleta('__Host-sesion', galleta(req, '__Host-sesion'), SESION));
+      return con;
+    }
+    return r;
   }
 
   // Prepara un intento: state y nonce de un solo uso, atados a este navegador, que vencen en 10 minutos

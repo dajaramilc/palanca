@@ -152,11 +152,8 @@ function chunkPng(tipo, datos) {
 
 // Cuantiza con corte por mediana a 256 colores (el fondo #e8e8f1 queda exacto en el índice 0)
 // y solo procesa el cuadro del icono, así cada pantalla de arranque queda nítida y bajo 60 KB.
-function codificarPngIndexado(ancho, alto, rgba, caja) {
+function codificarPngIndexado(ancho, alto, rgba, caja, [fR, fG, fB]) {
   const { x0, y0, x1, y1 } = caja;
-  const fR = 0xe8;
-  const fG = 0xe8;
-  const fB = 0xf1;
 
   // Cuenta frecuencias solo dentro del icono para dedicar los 255 tonos restantes al dibujo
   const conteos = new Map();
@@ -302,17 +299,18 @@ try {
   const paginaArranque = await navegador.newPage({ viewport: { width: 1320, height: 2868 }, deviceScaleFactor: 1 });
   await paginaArranque.setContent('<!doctype html><html><body style="margin:0"></body></html>');
 
-  for (const [ancho, alto] of ARRANQUES) {
+  // De día y de noche: iOS elige según el modo del teléfono
+  for (const [ancho, alto, fondo, fin] of ARRANQUES.flatMap(([w, h]) => [[w, h, [0xe8, 0xe8, 0xf1], ''], [w, h, [0x14, 0x10, 0x2a], '-oscuro']])) {
     const dpr = ancho < 1000 ? 2 : 3;
     const tamIcono = 128 * dpr;
     const radio = Math.round(tamIcono * 0.225);
 
-    const base64Rgba = await paginaArranque.evaluate(async ({ ancho, alto, tamIcono, radio, svgUrl }) => {
+    const base64Rgba = await paginaArranque.evaluate(async ({ ancho, alto, tamIcono, radio, svgUrl, fondo }) => {
       const lienzo = document.createElement('canvas');
       lienzo.width = ancho;
       lienzo.height = alto;
       const ctx = lienzo.getContext('2d');
-      ctx.fillStyle = '#e8e8f1';
+      ctx.fillStyle = `rgb(${fondo.join(' ')})`;
       ctx.fillRect(0, 0, ancho, alto);
 
       const img = new Image();
@@ -344,18 +342,18 @@ try {
         bin += String.fromCharCode(...bytes.subarray(i, i + tramo));
       }
       return btoa(bin);
-    }, { ancho, alto, tamIcono, radio, svgUrl });
+    }, { ancho, alto, tamIcono, radio, svgUrl, fondo });
 
     const rgba = Buffer.from(base64Rgba, 'base64');
     const x0 = Math.max(0, Math.round((ancho - tamIcono) / 2) - 4);
     const y0 = Math.max(0, Math.round((alto - tamIcono) / 2) - 4);
     const x1 = Math.min(ancho, x0 + tamIcono + 8);
     const y1 = Math.min(alto, y0 + tamIcono + 8);
-    const png = codificarPngIndexado(ancho, alto, rgba, { x0, y0, x1, y1 });
-    const salida = `${dirArranque}${ancho}x${alto}.png`;
+    const png = codificarPngIndexado(ancho, alto, rgba, { x0, y0, x1, y1 }, fondo);
+    const salida = `${dirArranque}${ancho}x${alto}${fin}.png`;
     writeFileSync(salida, png);
     const bytes = statSync(salida).size;
-    console.log(`${ancho}x${alto}.png ${(bytes / 1024).toFixed(1)} KB`);
+    console.log(`${ancho}x${alto}${fin}.png ${(bytes / 1024).toFixed(1)} KB`);
   }
   await paginaArranque.close();
 } finally {
