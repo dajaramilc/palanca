@@ -11,7 +11,7 @@ import { VISTAS, EDAD_ESCANEO, GRUPOS_IA, CIFRAS, edadDe, revisar, movido, medir
 
 const NOMBRE = { frente: 'Frente', perfil: 'Perfil', espalda: 'Espalda' };
 const MUSCULO = { hombros: 'hombro', pecho: 'pecho', brazos: 'triceps', espalda: 'dorsal', abdomen: 'abdomen', piernas: 'cuadriceps' };
-const PRIVACIDAD = 'Las fotos viajan a Gemini con la cara tapada. Si Gemini no responde, pueden llegar a NVIDIA. En el nivel gratuito, Google puede usarlas para mejorar sus productos y personas pueden revisarlas.';
+const PRIVACIDAD = 'Las fotos viajan con la cara tapada a la IA configurada: Gemini (Google), Claude (Anthropic) o NVIDIA. En el nivel gratuito de Gemini, Google puede usarlas para mejorar sus productos y personas pueden revisarlas.';
 const dia = (t) => fecha(t, { day: 'numeric', month: 'short', year: 'numeric' });
 const signo = (v, dec) => (v > 0 ? '+' : '') + cifra(v, dec);
 const adulto = () => edadDe(S.perfil?.nacimiento) >= EDAD_ESCANEO;
@@ -304,7 +304,7 @@ function valoracion(e, v) {
     <p>${esc(ia.resumen)}</p>
     ${ia.grasa ? `<div class="esc-grasa"><span>Grasa corporal estimada</span><b class="num">${num(ia.grasa.min, 0)} a ${num(ia.grasa.max, 0)} %</b></div>` : ''}
     <p class="tenue chico">${ia.seguro < 0.5 ? 'La foto deja ver poco: toma estas cifras con cautela.' : 'Son estimaciones a partir de tus fotos, con un margen de unos 5 puntos.'}</p>
-    ${ia.respaldo ? '<p class="tenue chico">Gemini no respondió y la hizo NVIDIA. Puede puntuar distinto, así que compárala con cautela.</p>' : ''}
+    ${ia.respaldo ? '<p class="tenue chico">La hizo NVIDIA, la IA de respaldo. Puede puntuar distinto, así que compárala con cautela.</p>' : ''}
     ${como('La IA mira cada grupo muscular en las fotos y lo puntúa con la misma escala para todos: 50 es una persona activa que no entrena, 65 entrena con constancia, 75 es avanzado, 85 muy avanzado y 95 de élite. El total es el promedio de los grupos que se ven. La grasa es un rango a ojo y cambia con la luz y la ropa.')}</section>
     ${enfoque(ia)}`;
 }

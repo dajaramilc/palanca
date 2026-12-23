@@ -160,6 +160,7 @@ The coach, workout adjustments, food by photo or text and the scan assessment ne
 | API | Key | Notes |
 |---|---|---|
 | Google Gemini (suggested) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Free tier with daily limits. Best at searching the notes and the food list. |
+| Claude, by Anthropic | [platform.claude.com](https://platform.claude.com/settings/keys) | Pay per use. A Claude subscription is not a key. When set, it answers first and the others are fallbacks. |
 | NVIDIA | [build.nvidia.com](https://build.nvidia.com) | Free access with limits. Works alone or as a fallback for Gemini. It sometimes rejects photos. |
 
 1. Publish your copy with steps [1 to 3](#1-requirements) and [6](#6-publish-to-cloudflare) of this guide.
@@ -169,12 +170,15 @@ The coach, workout adjustments, food by photo or text and the scan assessment ne
    ```bash
    npx wrangler secret put GEMINI_API_KEY
    npx wrangler secret put NVIDIA_API_KEY
+   npx wrangler secret put ANTHROPIC_API_KEY
    npx wrangler secret put CODIGO
    ```
 
 4. Open your copy, go to the Coach and type the `CODIGO` you made up.
 
-Do not publish the keys or push them to GitHub. What you send to the AI reaches Google or NVIDIA: read their terms before using sensitive data.
+With Claude the model is `claude-opus-5-6`. To spend less, also set `CLAUDE_MODELO` to `claude-haiku-5-5`. Opus 5.6 requires Anthropic to retain what you send for 30 days.
+
+Do not publish the keys or push them to GitHub. What you send to the AI reaches Google, Anthropic or NVIDIA: read their terms before using sensitive data.
 
 ## Sign in with Google and automatic backup
 
@@ -251,7 +255,7 @@ Open the app, close it and open it again: the cached version shows first while t
 | `engine` error, or Wrangler does not start | Node.js older than 22.19, or an unsupported system. | Update Node.js and check the requirements table. |
 | `Address already in use` | Another program uses port 8787. | Close it, or run `npm run dev -- --port 8788`. |
 | "El código de acceso no coincide" (wrong access code) | What you typed differs from `CODIGO`, the Cloudflare secret is missing, or it has capital letters. | Use lowercase. Locally, restart `npm run dev` after editing `.dev.vars`. Published, run `npx wrangler secret put CODIGO` again. |
-| The coach does not answer | Missing or invalid key, or no internet. | Check `GEMINI_API_KEY`. |
+| The coach does not answer | Missing or invalid key, or no internet. | Check the key you set (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY` or `NVIDIA_API_KEY`). |
 | "Se acabó el cupo gratuito de Gemini" (free quota used up) | Free tier limit. | Wait a minute. If it persists, come back the next day. |
 | The camera does not open on the phone | The page is not HTTPS, or you denied permission. | Use the tunnel or the published app and check the browser's permission settings. |
 | The screen turns off during a workout | The browser does not allow keeping it on, or the page is not HTTPS. | Use HTTPS and, if it persists, raise the phone's auto-lock time. |

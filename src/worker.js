@@ -1,4 +1,4 @@
-// Servidor de Palanca: guarda la llave de Gemini y reparte cada pregunta a su tema. Lo demás son archivos estáticos.
+// Servidor de Palanca: guarda las llaves de la IA y reparte cada pregunta a su tema. Lo demás son archivos estáticos.
 import { json, mismoCodigo, propio, leerTexto } from './comun.js';
 import { coach, ajustar, APUNTES } from './coach.js';
 import { escaneo } from './escaneo.js';
@@ -10,9 +10,11 @@ export { Cuenta } from './cuenta.js';
 const RUTAS = { coach, ajustar, escaneo, comida };
 const TOPES = { coach: 3e5, ajustar: 3e5, escaneo: 9e6, comida: 9e6 }; // en bytes; las fotos van en base64
 const FALLAS = {
-  429: 'Se acabó el cupo gratuito de Gemini por ahora. Espera un minuto; si sigue igual, vuelve mañana.',
-  503: 'Gemini está saturado en este momento. Intenta en un minuto.',
-  504: 'Gemini tardó demasiado. Intenta otra vez.',
+  401: 'La llave de la IA no es válida. Revísala en el servidor.',
+  402: 'La cuenta de Claude no tiene saldo. Recárgala en platform.claude.com.',
+  429: 'Se acabó el cupo de la IA por ahora. Espera un minuto; si sigue igual, vuelve mañana.',
+  503: 'La IA está saturada en este momento. Intenta en un minuto.',
+  504: 'La IA tardó demasiado. Intenta otra vez.',
 };
 
 const cuenta = (env, nombre) => env.CUENTA.get(env.CUENTA.idFromName(nombre));

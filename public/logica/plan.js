@@ -18,6 +18,30 @@ const SEMANAS = {
   2: ['completoA', 'completoB'], 3: ['completoA', 'completoB'], 4: ['torsoA', 'piernaA', 'torsoB', 'piernaB'],
   5: ['empuje', 'tiron', 'piernaA', 'torsoB', 'piernaB'], 6: ['empuje', 'tiron', 'piernaA'],
 };
+// Modo gym: cada puesto es una lista de ejercicios parecidos, del preferido al de reserva. Entra el primero que se pueda hacer
+const GYM = {
+  gymCompletoA: ['Gym: cuerpo completo A', [['sentadilla-barra', 'prensa', 'sentadilla-copa'], ['banca', 'press-pecho-maquina', 'press-banca-mancuerna'], ['remo-polea', 'remo-maquina', 'remo-mancuerna']], [['curl-femoral-sentado', 'curl-femoral-acostado', 'peso-muerto-mancuerna'], ['lateral-maquina', 'lateral', 'elevacion-frontal-mancuerna'], ['crunch-polea', 'crunch-maquina', 'plancha']]],
+  gymCompletoB: ['Gym: cuerpo completo B', [['rumano', 'empuje-cadera-maquina', 'peso-muerto-mancuerna'], ['jalon', 'jalon-cerrado', 'remo-inclinado-mancuerna'], ['militar', 'press-hombro-maquina', 'press-hombro-mancuerna']], [['extension-cuadriceps', 'zancada-mancuerna'], ['curl-polea', 'curl-mancuerna'], ['triceps-polea', 'triceps-maquina', 'extension-triceps-mancuerna']]],
+  gymCompletoC: ['Gym: cuerpo completo C', [['hack', 'sentadilla-multipower', 'bulgara-mancuerna'], ['press-inclinado-mancuerna', 'press-inclinado-maquina', 'inclinado-multipower'], ['remo-t-apoyado', 'remo-maquina', 'remo-apoyado-mancuerna']], [['empuje-cadera-maquina', 'empuje-cadera-barra', 'empuje-cadera-mancuerna'], ['face-pull', 'pajaro-maquina', 'pajaro-mancuerna'], ['talones-sentado', 'talones-prensa', 'talones-mancuerna']]],
+  gymTorsoA: ['Gym: torso A', [['banca', 'press-pecho-maquina', 'press-banca-mancuerna'], ['remo-polea', 'remo-maquina', 'remo-mancuerna'], ['press-hombro-mancuerna', 'press-hombro-maquina', 'militar-multipower']], [['jalon', 'jalon-cerrado', 'pullover-mancuerna'], ['triceps-polea', 'triceps-maquina', 'extension-triceps-mancuerna'], ['curl', 'predicador-maquina', 'curl-mancuerna']]],
+  gymTorsoB: ['Gym: torso B', [['press-inclinado-mancuerna', 'press-inclinado-maquina', 'inclinado-multipower'], ['jalon-cerrado', 'jalon', 'remo-inclinado-mancuerna'], ['remo-t-apoyado', 'remo-maquina', 'remo-apoyado-mancuerna']], [['lateral-polea', 'lateral-maquina', 'elevacion-frontal-mancuerna'], ['cruce-poleas', 'contractora', 'aperturas-mancuerna'], ['curl-polea-cuerda', 'curl-martillo'], ['face-pull', 'pajaro-maquina', 'pajaro-mancuerna']]],
+  gymPiernaA: ['Gym: pierna A', [['sentadilla-barra', 'prensa', 'sentadilla-copa'], ['rumano', 'empuje-cadera-maquina', 'peso-muerto-mancuerna']], [['extension-cuadriceps', 'zancada-mancuerna'], ['curl-femoral-sentado', 'curl-femoral-acostado', 'peso-muerto-una-mancuerna'], ['talones', 'talones-prensa', 'talones-mancuerna'], ['crunch-polea', 'crunch-maquina', 'plancha']]],
+  gymPiernaB: ['Gym: pierna B', [['empuje-cadera-barra', 'empuje-cadera-maquina', 'empuje-cadera-mancuerna'], ['prensa', 'hack', 'bulgara-mancuerna']], [['curl-femoral-acostado', 'curl-femoral-pie', 'peso-muerto-una-mancuerna'], ['zancada-mancuerna', 'zancada-multipower'], ['talones-sentado', 'talones-prensa', 'talones-mancuerna'], ['pallof', 'giro-polea', 'plancha-lateral']]],
+  gymEmpuje: ['Gym: empuje', [['banca', 'press-pecho-maquina', 'press-banca-mancuerna'], ['press-hombro-mancuerna', 'press-hombro-maquina', 'militar-multipower'], ['press-inclinado-maquina', 'inclinado-multipower', 'press-inclinado-mancuerna']], [['cruce-poleas', 'contractora', 'aperturas-mancuerna'], ['lateral', 'lateral-maquina', 'elevacion-frontal-mancuerna'], ['triceps-cuerda-arriba', 'triceps-maquina', 'extension-triceps-mancuerna']]],
+  gymTiron: ['Gym: tirón', [['jalon', 'jalon-cerrado', 'remo-inclinado-mancuerna'], ['remo-barra', 'remo-maquina', 'remo-mancuerna'], ['remo-polea-una', 'remo-alto-maquina', 'pullover-mancuerna']], [['face-pull', 'pajaro-maquina', 'pajaro-mancuerna'], ['curl-barra-z', 'predicador-maquina', 'curl-mancuerna'], ['curl-martillo', 'curl-polea-cuerda']]],
+};
+const SEMANAS_GYM = {
+  2: ['gymCompletoA', 'gymCompletoB'], 3: ['gymCompletoA', 'gymCompletoB', 'gymCompletoC'], 4: ['gymTorsoA', 'gymPiernaA', 'gymTorsoB', 'gymPiernaB'],
+  5: ['gymEmpuje', 'gymTiron', 'gymPiernaA', 'gymTorsoB', 'gymPiernaB'], 6: ['gymEmpuje', 'gymTiron', 'gymPiernaA', 'gymTorsoB', 'gymPiernaB', 'gymTorsoA'],
+};
+export const MODOS = { calistenia: 'Calistenia', gym: 'Gym' };
+// Cambia el modo. Al pasar a gym sin pesas a la mano se va al gimnasio; al volver, al lugar de antes
+export function ponerModo(perfil, modo) {
+  perfil.modo = modo;
+  if (modo === 'gym' && !perfil.equipo.some((k) => k === 'gimnasio' || k === 'mancuernas')) { perfil.antes = perfil.lugar; perfil.lugar = 'gimnasio'; }
+  else if (modo === 'calistenia' && perfil.antes) { perfil.lugar = perfil.antes; perfil.antes = null; }
+  perfil.equipo = [...perfil.lugares[perfil.lugar]];
+}
 const REEMPLAZO = { planche: 'flexion', pino: 'flexion', fondo: 'flexion', front: 'remo', muscleup: 'dominada', back: 'dominada', bandera: 'remo', dominada: 'remo', remo: 'dominada', pierna: 'posterior', posterior: 'pierna', flexion: 'fondo' };
 // Base mínima antes de entrenar una habilidad: [palanca, escalón]
 export const BASE = { front: ['dominada', 3], muscleup: ['dominada', 3], back: ['dominada', 3], bandera: ['dominada', 3], planche: ['flexion', 2] };
@@ -36,9 +60,9 @@ export function ejercicioDe(estado, fam) {
   return null;
 }
 
-const volumen = (perfil, e) => {
+const volumen = (perfil, e, base = e.fam) => {
   if (e.habilidad) return perfil.objetivo === 'habilidades' ? [5, 120] : [3, 120];
-  if (!e.fam) return [3, e.unidad === 's' ? 60 : 75];
+  if (!base) return [3, e.unidad === 's' ? 60 : 75];
   const [series, descanso] = { fuerza: [4, 150], musculo: [4, 90], habilidades: [3, 120] }[perfil.objetivo];
   return [perfil.experiencia === 0 ? 3 : series, descanso];
 };
@@ -53,8 +77,23 @@ export function accesorio(estado, m, evitar, f) {
   return c[estado.turno % c.length] || null;
 }
 
-export function entrenoDe(estado, dia) {
-  const { perfil } = estado, [nombre, familias, extras] = DIAS[dia], metas = perfil.metas || [], usadas = [];
+// Ejercicios de un día de gym: primero los básicos, con las series del objetivo, y luego los complementos.
+// Quien empieza arranca por la segunda opción, casi siempre una máquina guiada
+function itemsGym(estado, [, basicos, extras]) {
+  const { perfil } = estado, ids = [], nuevo = perfil.experiencia === 0;
+  let f;
+  const elegir = (puesto) => {
+    const orden = nuevo ? [...puesto.slice(1), puesto[0]] : puesto, libre = (id) => !ids.includes(id) && puede(perfil, EJ[id]);
+    const id = orden.find(libre) || alternativas(estado, puesto[0], f ??= fuerza(estado)).find(libre);
+    if (id) ids.push(id);
+    return id;
+  };
+  const armar = (puestos, base) => puestos.map(elegir).filter(Boolean).map((ej) => { const [series, descanso] = volumen(perfil, EJ[ej], base); return { ej, series, descanso }; });
+  return [...armar(basicos, true), ...armar(extras, false)];
+}
+
+function itemsCalistenia(estado, dia) {
+  const { perfil } = estado, [, familias, extras] = DIAS[dia], metas = perfil.metas || [], usadas = [];
   // Las habilidades del día se cambian por las que la persona persigue
   const fams = familias.map((fam) => {
     const mias = FAMILIAS[fam].habilidad ? metas.filter((m) => FAMILIAS[m].tipo === FAMILIAS[fam].tipo && !usadas.includes(m) && ejercicioDe(estado, m)) : [];
@@ -75,7 +114,11 @@ export function entrenoDe(estado, dia) {
     if (e && !ids.includes(e.id)) ids.push(e.id);
   }
   if (perfil.equipo.includes('gimnasio')) ids.push(...extras.filter((id) => puede(perfil, EJ[id])).slice(0, perfil.objetivo === 'musculo' ? 3 : 1));
-  const items = ids.map((id) => { const [series, descanso] = volumen(perfil, EJ[id]); return { ej: id, series, descanso }; });
+  return ids.map((id) => { const [series, descanso] = volumen(perfil, EJ[id]); return { ej: id, series, descanso }; });
+}
+
+export function entrenoDe(estado, dia) {
+  const { perfil } = estado, [nombre] = GYM[dia] || DIAS[dia], items = GYM[dia] ? itemsGym(estado, GYM[dia]) : itemsCalistenia(estado, dia), ids = items.map((i) => i.ej);
 
   // Músculos prioritarios: una serie más donde ya se trabajan y un accesorio propio
   if (perfil.prioridad?.length) {
@@ -115,7 +158,7 @@ export function itemsDePrograma(estado, sesion) {
   return items;
 }
 
-export const semana = (perfil) => SEMANAS[perfil.dias];
+export const semana = (perfil) => (perfil.modo === 'gym' ? SEMANAS_GYM : SEMANAS)[perfil.dias];
 export function proximo(estado) {
   const p = programaDe(estado);
   if (p && !p.fin) return { nombre: p.sesion.nombre, programa: p, items: itemsDePrograma(estado, p.sesion) };

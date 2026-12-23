@@ -232,7 +232,7 @@ export function contextoCoach(estado, plan) {
     if (e?.resumen) cuerpo.push(`último escaneo (${clave(e.t)}): ${e.resumen}`);
   }
   return [
-    `Hoy es ${clave(Date.now())}. Objetivo: ${perfil.objetivo}. Días por semana: ${perfil.dias}. Equipo: ${perfil.equipo.join(', ') || 'ninguno'}. Molestias: ${perfil.molestias.join(', ') || 'ninguna'}.`,
+    `Hoy es ${clave(Date.now())}. Modo: ${perfil.modo === 'gym' ? 'gym, con máquinas y pesas' : 'calistenia'}. Objetivo: ${perfil.objetivo}. Días por semana: ${perfil.dias}. Equipo: ${perfil.equipo.join(', ') || 'ninguno'}. Molestias: ${perfil.molestias.join(', ') || 'ninguna'}.`,
     perfil.metas?.length ? `Habilidades que persigue: ${nombre(perfil.metas, FAMILIAS)}.` : '', perfil.prioridad?.length ? `Músculos que prioriza: ${nombre(perfil.prioridad, MUSCULOS)}.` : '',
     `Niveles: ${niveles.join('; ')}.`, puntos.length ? `Fuerza por músculo (0 a 100, de menor a mayor): ${puntos.join(', ')}.` : '',
     semana.length ? `Series por músculo en 7 días: ${semana.join(', ')}.` : '', cuerpo.length ? `Cuerpo: ${cuerpo.join(', ')}.` : '',

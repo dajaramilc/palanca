@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ### Added
 
+- Modo calistenia o gym: se elige al empezar y se cambia desde Hoy o Ajustes. El de gym arma de 2 a 6 días con máquinas, poleas, barra y mancuernas.
+- 40 ejercicios más (356 en total), casi todos de gimnasio, con su maniquí.
+- Apariencia «Dark plus»: negro puro con detalles morados.
+- Claude como IA opcional, con `ANTHROPIC_API_KEY` y `CLAUDE_MODELO`.
 - Imágenes de un maniquí en 3D que se funden entre la posición inicial y la final, en lugar de los monigotes. Se guardan en el teléfono para verse sin internet. Origen y licencia en `docs/maniqui.md`.
 - 43 ejercicios más (316 en total): 21 habilidades avanzadas y 22 sin equipo.
 - La racha se ve siempre en Hoy, con lo que falta para no perderla.

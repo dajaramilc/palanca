@@ -214,7 +214,7 @@ function hojaCaminos() {
 }
 const sinIA = () => `<div class="nota pila">${avisoIA()}<button class="enlace" data-a="ir" data-x="ajustes">Ya tengo un código de acceso</button></div>
   <div class="pila"><p class="tenue">Mientras tanto puedes hacerlo de otra forma:</p><div class="opciones"><button class="ficha" data-a="comCamino" data-x="buscar">${icono('buscar')}Buscar</button><button class="ficha" data-a="comCamino" data-x="codigo">${icono('codigo')}Código de barras</button><button class="ficha" data-a="comCamino" data-x="macros">${icono('editar')}Solo macros</button></div></div>`;
-const AVISO_IA = '<p class="nota">La foto y lo que escribas se envían a Gemini, la IA de Google, pasando por el servidor de Palanca. Si Gemini no responde, pueden llegar a NVIDIA. En el nivel gratuito, Google puede usarlos para mejorar sus productos y puede haber revisión humana. Evita fotos con caras o datos personales.</p>';
+const AVISO_IA = '<p class="nota">La foto y lo que escribas pasan por el servidor de Palanca y llegan a la IA que tenga configurada: Gemini (Google), Claude (Anthropic) o NVIDIA. En el nivel gratuito de Gemini, Google puede usarlos para mejorar sus productos y puede haber revisión humana. Evita fotos con caras o datos personales.</p>';
 const errorIA = (o, donde) => `<div class="nota pila" role="status"><p><b>No pude terminar.</b> ${esc(o.error)}</p>${hayIA() ? `<button class="boton claro" data-a="comAnalizar" data-x="${donde}">${icono('girar')}Intentar otra vez</button>` : ''}${o.modo === 'foto' ? '<button class="enlace" data-a="comATexto">Describirlo con texto</button>' : ''}</div>`;
 const fotosHtml = (lista, donde, quitar = true) => (lista.length ? `<ul class="marco-fotos">${lista.map((f, i) => `<li data-k="f${i}"><img src="${f.url}" alt="Foto ${i + 1} de tu comida">${quitar ? `<button class="redondo" data-a="comQuitarFoto" data-x="${donde}:${i}" aria-label="Quitar la foto ${i + 1}">${icono('cerrar')}</button>` : ''}</li>`).join('')}</ul>` : '');
 function esperando(o, donde, texto) {
@@ -225,7 +225,7 @@ function esperando(o, donde, texto) {
 function hojaIA() {
   const ia = flujo().ia, foto = ia.modo === 'foto';
   if (!hayIA()) return `${ia.error ? errorIA(ia, 'ia') : ''}${sinIA()}`;
-  if (ia.estado === 'espera') return esperando(ia, 'ia', foto ? 'Gemini está mirando tu plato' : 'Gemini está leyendo lo que escribiste');
+  if (ia.estado === 'espera') return esperando(ia, 'ia', foto ? 'La IA está mirando tu plato' : 'La IA está leyendo lo que escribiste');
   const puede = foto ? ia.fotos.length > 0 : ia.texto.trim().length > 0, primera = !S.nutricion.avisoIA;
   return `${ia.error ? errorIA(ia, 'ia') : ''}${primera ? AVISO_IA : ''}
     ${foto ? `<div class="opciones"><button class="boton claro" data-a="comFoto" data-x="camara:ia" ${ia.fotos.length >= 2 ? 'disabled' : ''}>${icono('camara')}Tomar foto</button><button class="boton claro" data-a="comFoto" data-x="galeria:ia" ${ia.fotos.length >= 2 ? 'disabled' : ''}>${icono('foto')}Elegir de la galería</button></div>${fotosHtml(ia.fotos, 'ia')}<p class="tenue chico">${ia.fotos.length ? 'Puedes agregar una segunda foto del mismo plato.' : 'Una o dos fotos del mismo plato.'}</p>` : ''}
@@ -438,7 +438,7 @@ function hojaEtiqueta() {
   const e = flujo().eti;
   if (e.form) return formularioEtiqueta();
   if (!hayIA()) return `${e.error ? errorIA(e, 'eti') : ''}${sinIA()}`;
-  if (e.estado === 'espera') return esperando(e, 'eti', 'Gemini está leyendo la etiqueta');
+  if (e.estado === 'espera') return esperando(e, 'eti', 'La IA está leyendo la etiqueta');
   return `${e.error ? errorIA({ ...e, modo: 'eti' }, 'eti') : ''}${!S.nutricion.avisoIA ? AVISO_IA : ''}
     <p>Fotografía la tabla nutricional del paquete, de frente y con buena luz. Tú revisas los valores antes de guardar.</p>
     <div class="opciones"><button class="boton claro" data-a="comFoto" data-x="camara:eti" ${e.fotos.length ? 'disabled' : ''}>${icono('camara')}Tomar foto</button><button class="boton claro" data-a="comFoto" data-x="galeria:eti" ${e.fotos.length ? 'disabled' : ''}>${icono('foto')}Elegir de la galería</button></div>${fotosHtml(e.fotos, 'eti')}

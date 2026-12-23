@@ -1,19 +1,16 @@
-// Primer uso: siete pasos, una pantalla cada uno. Lo elegido vive en ui.alta hasta el final, cuando se guarda el perfil y los niveles.
+// Primer uso: una pantalla por paso, según el modo (gym no pregunta las palancas). Lo elegido vive en ui.alta hasta el final, cuando se guarda el perfil y los niveles.
 import { S, ui, $, registrar, completar, pintar, poner, ir, esc, plural, uni, accion } from '../nucleo/nucleo.js';
 import { cuenta, bloqueEntrar, comprobando } from '../nucleo/cuenta.js';
 import { voltear, quieto } from '../nucleo/movimiento.js';
 import { icono, palanca, figuraEj } from '../nucleo/dibujos.js';
 import { FAMILIAS, EJ, EQUIPO, EQUIPO_DE, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
 import { enLista, inicioSemana, sugerir } from '../logica/logica.js';
-import { BASE, entrenoDe, hoyDe, minutos, semana } from '../logica/plan.js';
+import { BASE, MODOS, entrenoDe, hoyDe, minutos, semana } from '../logica/plan.js';
 
 const ANIO = new Date().getFullYear(), EDAD_MINIMA = 14, MAXIMO = 3;
 // Las palancas que se preguntan. Las habilidades no: entran solas cuando llega su base (BASE en plan.js)
 const BASICAS = ['flexion', 'dominada', 'fondo', 'pino', 'pierna', 'core', 'remo'];
 const HABILIDADES = Object.keys(FAMILIAS).filter((f) => FAMILIAS[f].habilidad);
-const TITULOS = ['Empecemos por ti', 'Qué quieres lograr', 'Dónde entrenas', 'Cómo es tu semana', 'Dónde estás hoy', 'Molestias y metas', 'Tu primer entreno'];
-const ROTULOS = ['Tus datos', 'Objetivo', 'Lugares', 'Semana', 'Tu nivel', 'Cuidados', 'Resumen'];
-const SIGUE = ['Ahora, tu objetivo', 'Ahora, tus lugares', 'Ahora, tu semana', 'Ahora, dónde estás', 'Ahora, tus molestias y metas', 'Ver mi primer entreno', 'Empezar con mi plan'];
 const OBJETIVOS = {
   fuerza: ['Fuerza', '4 series y 2 min 30 s de descanso. Subes de escalón cuando completas el rango.'],
   musculo: ['Músculo', '4 series y 90 s de descanso. En el gimnasio suma hasta 3 complementos con peso.'],
@@ -32,7 +29,7 @@ const alternar = (lista, valor, tope = Infinity) => { const i = lista.indexOf(va
 
 // Lo que la persona va eligiendo. structuredClone evita tocar EQUIPO_DE al editar los lugares
 const nuevaAlta = () => ({
-  paso: 0, fam: 0, nombre: '', sexo: 'h', nacimiento: '', altura: '', peso: '', tocado: {},
+  modo: '', paso: 0, fam: 0, nombre: '', sexo: 'h', nacimiento: '', altura: '', peso: '', tocado: {},
   objetivo: '', ed: 'casa', lugar: 'casa', lugares: structuredClone(EQUIPO_DE), dias: 3, duracion: 45, experiencia: 0,
   niveles: {}, molestias: [], prioridad: [], metas: [],
 });
@@ -49,7 +46,7 @@ function nivelesDe(a) {
 // Perfil y niveles con lo elegido hasta ahora: sirve para el resumen y para guardar al final
 function estadoDe(a) {
   const perfil = {
-    nombre: a.nombre.trim(), sexo: a.sexo, dias: a.dias, objetivo: a.objetivo || 'fuerza', duracion: a.duracion, experiencia: a.experiencia,
+    modo: a.modo || 'calistenia', nombre: a.nombre.trim(), sexo: a.sexo, dias: a.dias, objetivo: a.objetivo || 'fuerza', duracion: a.duracion, experiencia: a.experiencia,
     lugar: a.lugar, lugares: structuredClone(a.lugares), equipo: [...a.lugares[a.lugar]], molestias: [...a.molestias], prioridad: [...a.prioridad], metas: [...a.metas],
     ...(a.altura.trim() && { altura: leer(a.altura) }), ...(a.nacimiento.trim() && { nacimiento: leer(a.nacimiento) }),
   };
@@ -71,13 +68,20 @@ function revisar(a) {
 
 // Texto del botón principal y si se puede pulsar
 function principal(a, r) {
-  if (a.paso === 0 && (r.menor || r.nacimiento || r.altura || r.peso)) return [r.menor ? 'Todavía no puedes seguir' : 'Revisa tus datos', false];
-  if (a.paso === 1 && !a.objetivo) return ['Elige un objetivo', false];
-  if (a.paso === 4 && a.fam < BASICAS.length - 1) return [`Ahora, ${FAMILIAS[BASICAS[a.fam + 1]].nombre.toLowerCase()}`, true];
-  return [SIGUE[a.paso], true];
+  if (clavePaso(a) === 'modo' && !a.modo) return ['Elige cómo entrenas', false];
+  if (clavePaso(a) === 'datos' && (r.menor || r.nacimiento || r.altura || r.peso)) return [r.menor ? 'Todavía no puedes seguir' : 'Revisa tus datos', false];
+  if (clavePaso(a) === 'objetivo' && !a.objetivo) return ['Elige un objetivo', false];
+  if (clavePaso(a) === 'nivel' && a.fam < BASICAS.length - 1) return [`Ahora, ${FAMILIAS[BASICAS[a.fam + 1]].nombre.toLowerCase()}`, true];
+  return [clavePaso(a) === 'resumen' ? 'Empezar con mi plan' : PASOS[pasosDe(a)[a.paso + 1]][2], true];
 }
 
 /* ---------- Pasos ---------- */
+function pasoModo(a) {
+  const carta = (k, ej, frase) => `<button type="button" class="alta-modo toca" data-a="altaModo" data-x="${k}" aria-pressed="${a.modo === k}">${figuraEj(EJ[ej], false, true)}<b>${MODOS[k]}</b><span>${frase}</span></button>`;
+  return `<section class="placa densa" data-k="modo"><p class="tenue">Tu plan se arma con esto. Lo cambias cuando quieras desde Hoy.</p>
+    <div class="alta-modos" role="group" aria-label="Modo de entreno">${carta('calistenia', 'dom', 'Barras, paralelas y tu propio peso.')}${carta('gym', 'banca', 'Máquinas, poleas, barra y mancuernas.')}</div></section>`;
+}
+
 function pasoDatos(a, r) {
   const error = (campo) => (r[campo] && a.tocado[campo] ? `<small class="alta-error" role="alert">${r[campo]}</small>` : '');
   const numero = (campo, titulo, ayuda, modo, largo) => `<label class="campo" for="alta-${campo}">${titulo}<input class="texto" id="alta-${campo}" name="${campo}" inputmode="${modo}" maxlength="${largo}" autocomplete="off" value="${esc(a[campo])}" data-e="altaDato" data-c="altaTocado" ${r[campo] ? 'aria-invalid="true"' : ''}><small>${ayuda}</small>${error(campo)}</label>`;
@@ -96,7 +100,7 @@ function pasoDatos(a, r) {
 
 function pasoObjetivo(a) {
   return `<section class="placa densa" data-k="objetivos"><p class="tenue">Elige uno. Cambia cuántas series haces y cuánto descansas. Lo puedes cambiar luego en tu perfil.</p>
-    <div class="pila" role="group" aria-label="Objetivo">${Object.entries(OBJETIVOS).map(([k, [t, f]]) => eleccion('altaObjetivo', k, t, f, a.objetivo === k)).join('')}</div></section>`;
+    <div class="pila" role="group" aria-label="Objetivo">${Object.entries(OBJETIVOS).filter(([k]) => a.modo !== 'gym' || k !== 'habilidades').map(([k, [t, f]]) => eleccion('altaObjetivo', k, t, f, a.objetivo === k)).join('')}</div></section>`;
 }
 
 function pasoLugares(a) {
@@ -152,9 +156,9 @@ function pasoCuidados(a) {
     <section class="placa densa" data-k="prioridad"><div class="fila"><h2>Músculos que priorizas</h2><span class="num fuerte">${a.prioridad.length} de ${MAXIMO}</span></div>
       <p class="tenue">Suma una serie a sus ejercicios y, si cabe, un accesorio.</p>
       <div class="opciones" role="group" aria-label="Músculos con prioridad">${Object.entries(MUSCULOS).map(([k, t]) => ficha('altaMusculo', k, t, a.prioridad.includes(k), !a.prioridad.includes(k) && llena ? 'disabled' : '')).join('')}</div></section>
-    <section class="placa" data-k="metas"><div class="fila"><h2>Habilidades meta</h2><span class="num fuerte">${a.metas.length} de ${MAXIMO}</span></div>
+    ${a.modo === 'gym' ? '' : `<section class="placa" data-k="metas"><div class="fila"><h2>Habilidades meta</h2><span class="num fuerte">${a.metas.length} de ${MAXIMO}</span></div>
       <p class="tenue">Las que persigues entran al plan cuando llegas a su base.</p>
-      <ul class="lista">${HABILIDADES.map((f) => meta(f, niveles, a.metas.includes(f), metas)).join('')}</ul></section>`;
+      <ul class="lista">${HABILIDADES.map((f) => meta(f, niveles, a.metas.includes(f), metas)).join('')}</ul></section>`}`;
 }
 
 function pasoResumen(a) {
@@ -169,16 +173,24 @@ function pasoResumen(a) {
       ${t.items.length ? `<ul class="lista">${t.items.map(fila).join('')}</ul>` : '<p class="nota" role="status">Vuelve atrás y suma equipo o quita una molestia para ver tu primer entreno.</p>'}
       ${pendientes.length ? `<p class="nota">${esc(enLista(pendientes))} ${pendientes.length > 1 ? 'entran' : 'entra'} cuando llegues a su base.</p>` : ''}</section>
     <section class="placa tinta" data-k="plan"><h2>Tu plan</h2><dl class="alta-datos">
+      <dt>Modo</dt><dd>${MODOS[p.modo]}</dd>
       <dt>Objetivo</dt><dd>${OBJETIVOS[p.objetivo][0]}</dd>
       <dt>Semana</dt><dd>${plural(p.dias, 'día', 'días')}, ${p.duracion ? `${p.duracion} min` : 'sin límite'}</dd>
       <dt>Principal</dt><dd>${LUGARES[p.lugar]}. ${esc(equipoTexto(p.equipo))}</dd>
       <dt>Experiencia</dt><dd>${EXPERIENCIA[p.experiencia]}</dd>
       <dt>Molestias</dt><dd>${lista(p.molestias, (z) => ZONAS[z].toLowerCase())}</dd>
       <dt>Prioridad</dt><dd>${lista(p.prioridad, (m) => MUSCULOS[m].toLowerCase())}</dd>
-      <dt>Metas</dt><dd>${lista(p.metas, (f) => FAMILIAS[f].nombre)}</dd></dl></section>`;
+      ${p.modo === 'gym' ? '' : `<dt>Metas</dt><dd>${lista(p.metas, (f) => FAMILIAS[f].nombre)}</dd>`}</dl></section>`;
 }
 
-const PANTALLAS = [pasoDatos, pasoObjetivo, pasoLugares, pasoSemana, pasoNivel, pasoCuidados, pasoResumen];
+// Cada paso: [título, rótulo, cómo lo anuncia el botón del anterior, pantalla]
+const PASOS = {
+  modo: ['Cómo entrenas', 'Modo', '', pasoModo], datos: ['Empecemos por ti', 'Tus datos', 'Ahora, tus datos', pasoDatos], objetivo: ['Qué quieres lograr', 'Objetivo', 'Ahora, tu objetivo', pasoObjetivo],
+  lugares: ['Dónde entrenas', 'Lugares', 'Ahora, tus lugares', pasoLugares], semana: ['Cómo es tu semana', 'Semana', 'Ahora, tu semana', pasoSemana], nivel: ['Dónde estás hoy', 'Tu nivel', 'Ahora, dónde estás', pasoNivel],
+  cuidados: ['Molestias y metas', 'Cuidados', 'Ahora, tus molestias y metas', pasoCuidados], resumen: ['Tu primer entreno', 'Resumen', 'Ver mi primer entreno', pasoResumen],
+};
+const pasosDe = (a) => Object.keys(PASOS).filter((k) => k !== 'nivel' || a.modo !== 'gym');
+const clavePaso = (a) => pasosDe(a)[a.paso];
 
 /* ---------- Movimiento entre pasos ---------- */
 // Cambia de paso con giro. Entre palancas gira solo la tarjeta de la palanca. ui.altaOcupada evita dos giros a la vez
@@ -187,12 +199,12 @@ async function mover(sentido) {
   if (ui.altaOcupada) return;
   ui.altaOcupada = true;
   try {
-    if (a.paso === 4 && (sentido > 0 ? a.fam < BASICAS.length - 1 : a.fam > 0)) {
+    if (clavePaso(a) === 'nivel' && (sentido > 0 ? a.fam < BASICAS.length - 1 : a.fam > 0)) {
       await voltear('#alta-palanca', () => { a.fam += sentido; pintar(); }, 'X', sentido);
     } else {
       await voltear('#paso', () => {
         a.paso += sentido;
-        if (a.paso === 4) a.fam = sentido > 0 ? 0 : BASICAS.length - 1;
+        if (clavePaso(a) === 'nivel') a.fam = sentido > 0 ? 0 : BASICAS.length - 1;
         ui.altaFoco = true; scrollTo(0, 0); pintar();
       }, 'Y', sentido);
     }
@@ -210,7 +222,7 @@ function terminar() {
 // Lo primero que se ve en un teléfono nuevo: entrar con Google. Al volver con la sesión, cuenta.js trae la copia y sigue
 function entrada() {
   const c = cuenta(), espera = c.sesion ? 'Buscando tu copia.' : !c.disponible && comprobando() ? 'Un momento.' : '';
-  return `<header class="cabecera"><div><h1>Palanca</h1><p>Tu entrenador de calistenia</p></div></header>
+  return `<header class="cabecera"><div><h1>Palanca</h1><p>Tu entrenador de calistenia y gym</p></div></header>
     <section class="placa densa" data-k="cuenta"><p>Planea tus entrenos, sube de nivel en cada ejercicio y lleva tus medidas y tu nutrición.</p>
       <h2>Guarda tu progreso</h2>
       <p>Tus entrenos, medidas y comidas se copian solos y vuelven si cambias de teléfono. Las fotos se quedan en este.</p>
@@ -226,13 +238,13 @@ registrar({
       menu: false, lugar: 'inicio',
       html: () => {
         const a = alta();
-        return `<header class="cabecera alta-cabecera"><div><h1>${TITULOS[a.paso]}</h1></div></header>
-          <section class="placa alta-avance" data-k="avance"><div class="fila"><span class="tenue chico num">Paso ${a.paso + 1} de ${TITULOS.length}</span><b>${ROTULOS[a.paso]}</b></div>${palanca(TITULOS.length - 1, a.paso, a.paso / (TITULOS.length - 1))}</section>
-          <div id="paso" class="pila">${PANTALLAS[a.paso](a, revisar(a))}</div>`;
+        return `<header class="cabecera alta-cabecera"><div><h1>${PASOS[clavePaso(a)][0]}</h1></div></header>
+          <section class="placa alta-avance" data-k="avance"><div class="fila"><span class="tenue chico num">Paso ${a.paso + 1} de ${pasosDe(a).length}</span><b>${PASOS[clavePaso(a)][1]}</b></div>${palanca(pasosDe(a).length - 1, a.paso, a.paso / (pasosDe(a).length - 1))}</section>
+          <div id="paso" class="pila">${PASOS[clavePaso(a)][3](a, revisar(a))}</div>`;
       },
       pie: () => {
         const a = alta(), [texto, listo] = principal(a, revisar(a));
-        return `<div class="pie-alta" data-k="pie"><div class="pie-caja">${a.paso || a.fam ? '<button type="button" class="boton claro" data-a="altaAtras">Atrás</button>' : ''}<button type="button" class="boton${a.paso === 6 ? ' menta' : ''}" data-a="altaSigue" ${listo ? '' : 'disabled'}>${texto}</button></div></div>`;
+        return `<div class="pie-alta" data-k="pie"><div class="pie-caja">${a.paso || a.fam ? '<button type="button" class="boton claro" data-a="altaAtras">Atrás</button>' : ''}<button type="button" class="boton${clavePaso(a) === 'resumen' ? ' menta' : ''}" data-a="altaSigue" ${listo ? '' : 'disabled'}>${texto}</button></div></div>`;
       },
       // Al cambiar de paso el foco pasa al título, para que el lector de pantalla lo anuncie
       al: () => {
@@ -243,8 +255,15 @@ registrar({
     },
   },
   acciones: {
-    altaSigue: () => { const a = alta(); if (!principal(a, revisar(a))[1]) return; if (a.paso === 6) return terminar(); mover(1); },
+    altaSigue: () => { const a = alta(); if (!principal(a, revisar(a))[1]) return; if (clavePaso(a) === 'resumen') return terminar(); mover(1); },
     altaAtras: () => { const a = alta(); if (a.paso || a.fam) mover(-1); },
+    altaModo: (k) => {
+      const a = alta();
+      if (a.modo === k) return;
+      a.modo = k; a.fam = 0; a.lugar = a.ed = k === 'gym' ? 'gimnasio' : 'casa';
+      if (k === 'gym') { a.metas = []; if (a.objetivo === 'habilidades') a.objetivo = ''; }
+      pintar();
+    },
     altaCopia: () => accion('ajElegirCopia'),
     altaSexo: (v) => { alta().sexo = v; pintar(); },
     altaObjetivo: (v) => { alta().objetivo = v; pintar(); },

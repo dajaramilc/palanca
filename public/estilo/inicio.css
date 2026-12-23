@@ -63,3 +63,10 @@
   [aria-label='Experiencia'] > button { padding-inline: 0; font-size: 13.5px; font-stretch: 75%; }
   .aj-dias { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Calistenia o gym: dos tarjetas con el maniquí. La elegida se pone morada */
+.alta-modos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.alta-modo { display: grid; align-content: start; gap: 4px; padding: 10px 10px 16px; border-radius: var(--radio-m); text-align: left; background: rgb(var(--capa) / .72); box-shadow: inset 0 0 0 1px rgb(var(--raya) / .12), 0 2px 0 rgb(var(--sombra) / .1); }
+.alta-modo .maniqui { height: auto; aspect-ratio: 1; margin-bottom: 8px; border-radius: var(--radio-s); overflow: hidden; }
+.alta-modo b { font-size: 21px; font-stretch: 90%; padding: 0 4px; } .alta-modo > span:last-child { font-size: 15px; line-height: 1.3; color: var(--tenue); padding: 0 4px; }
+.alta-modo[aria-pressed='true'] { --tenue: #efe8ff; color: #fff; background: linear-gradient(180deg, #8650ec, #6b2fd9 55%, #5c25c4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 3px 0 #421596; }

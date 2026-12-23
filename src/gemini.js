@@ -1,4 +1,5 @@
 // Llamadas a la API de Gemini (nivel gratuito).
+import { generarClaude } from './claude.js';
 import { generarNvidia } from './nvidia.js';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -30,11 +31,16 @@ export async function vectorizarVarios(llave, textos, ms = 8000) {
 }
 
 // mensajes: [{ rol: 'yo' | 'coach', texto, fotos?: [base64 JPEG] }]. esquema: la respuesta llega en JSON con esa forma.
-// Devuelve { texto, modelo }. tope: tiempo máximo entre todos los intentos. respaldo: llave de NVIDIA, para cuando Gemini falle
-export async function generar(llave, { sistema, mensajes, esquema, pensar = 'low', tope = 58000, respaldo }) {
+// Devuelve { texto, modelo }. tope: tiempo máximo entre todos los intentos. claude: va de primero si hay llave.
+// respaldo: llave de NVIDIA, para cuando los demás fallen
+export async function generar(llave, { sistema, mensajes, esquema, pensar = 'low', tope = 58000, respaldo, claude }) {
   const fin = Date.now() + tope;
   let estado = 0;
-  if (llave && tope < 20000) respaldo = undefined; // no alcanza para dos servicios
+  const hayOtro = Boolean(llave || respaldo);
+  if (claude && !(hayOtro && tope < 20000)) { // con poco tiempo no alcanza para dos servicios
+    try { return await generarClaude(claude, { sistema, mensajes, esquema, ms: hayOtro ? Math.min(38000, tope - 14000) : tope, reintentos: hayOtro ? 0 : 1 }); } catch (e) { estado = e.estado; console.log(e.message, e.estado); }
+  }
+  if (llave && fin - Date.now() < 20000) respaldo = undefined; // no alcanza para dos servicios
   // Sin llave de Gemini responde NVIDIA directamente
   for (const [modelo, espera] of !llave ? [] : mensajes.some((m) => m.fotos?.length) ? CON_FOTO : MODELOS) {
     const queda = fin - Date.now();
@@ -61,8 +67,10 @@ export async function generar(llave, { sistema, mensajes, esquema, pensar = 'low
     } catch (e) { estado = 504; console.log('gemini', modelo, e.name); }
   }
   if (respaldo) try { return await generarNvidia(respaldo, { sistema, mensajes, esquema, fin }); } catch (e) { console.log(e.message, e.estado); }
-  throw Object.assign(new Error('Gemini no respondió'), { estado });
+  throw Object.assign(new Error('La IA no respondió'), { estado });
 }
+// Las llaves opcionales del servidor, listas para generar()
+export const servicios = (env) => ({ respaldo: env.NVIDIA_API_KEY, claude: env.ANTHROPIC_API_KEY ? { llave: env.ANTHROPIC_API_KEY, modelo: env.CLAUDE_MODELO || undefined } : undefined });
 const esJson = (t) => { try { JSON.parse(t); return true; } catch { return false; } };
 
 // Fotos que llegan del teléfono: JPEG en base64, hasta max y sin pasarse de peso. Lanza un error con mensaje para la persona

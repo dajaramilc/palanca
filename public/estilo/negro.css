@@ -1,0 +1,28 @@
+/* Dark plus: negro puro con detalles morados. Va encima del oscuro; aquí solo está lo que cambia */
+:root[data-negro] {
+  --concreto: #000; --magnesia: #0d0817; --tinta: #f6f3ff; --tenue: #b3a8cd; --linea: #a883f533; --morado: #8b55f2; --morado-texto: #c4a8ff; --menta: #c9b2ff; --menta-texto: #c4a8ff;
+  --r0: #1d1233; --r1: #4f2f9c; --r2: #7a48e0; --r3: #a57ff7; --r4: #dccbff;
+  --capa: 11 7 19; --capa-b: 3 2 6; --capa-luz: 91 52 176; --anillo: 128 78 230; --anillo-lleno: #000; --raya: 168 131 245; --sombra: 0 0 0;
+  --brillo: rgb(168 131 245 / .2); --canto-luz: transparent; --pista: #9a8fb5; --hueco: #000;
+}
+[data-negro] .escena { background: #000; }
+[data-negro] .barra { background: linear-gradient(180deg, #1a1328 0, #6f5aa0 16%, #3a2c5c 34%, #1c1430 58%, #07040d 82%, #241a3b 100%); }
+[data-negro] .chico.canto { background: #0d0817; } [data-negro] .chico.canto:nth-child(odd) { background: #1d1233; }
+[data-negro] .chico.cara { background: radial-gradient(circle, transparent 0 80%, #6b3fd0 82% 85%, #0d0817 87% 90%, transparent 92%), radial-gradient(circle, #000 0 20%, #6b3fd0 21% 23%, transparent 25%), #0f0a1b; box-shadow: 0 0 0 1px #2a1a4d; }
+[data-negro] .placa.tinta { background: #08050f; box-shadow: inset 0 0 0 1px rgb(var(--anillo) / .6); }
+[data-negro] #aviso { background: #0d0817; box-shadow: inset 0 0 0 1px rgb(var(--anillo) / .7); }
+[data-negro] dialog::backdrop { background: rgb(0 0 0 / .78); }
+[data-negro] .segmentos::before { background: linear-gradient(180deg, #7440dc, #5524b4); }
+[data-negro] .segmentos > :is([aria-pressed='true'], [aria-current]) { color: #fff; }
+[data-negro] #g-figura stop { stop-color: #2c1d52; } [data-negro] #g-figura stop:first-child { stop-color: #5a3fa0; } [data-negro] #g-figura stop:last-child { stop-color: #170d2e; }
+[data-negro] .prog-habilidades { background: linear-gradient(170deg, #2a1757, #0d0620); }
+/* Lo que en los otros temas es menta aquí va en lila */
+[data-negro] .boton.menta { background: linear-gradient(180deg, #e2d4ff, #b592ff 55%, #a57ff7); color: #12042f; box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 3px 0 #5a35b0; }
+[data-negro] .boton.menta:active { box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 0 0 #5a35b0; }
+[data-negro] :is(.tubo.menta::before, .discos .hecho, .prog-lamina.d, .esc-barra .redondo[aria-pressed='true']) { background: linear-gradient(180deg, #e2d4ff, #b592ff); }
+[data-negro] .tubo.menta::before { background: linear-gradient(180deg, #e2d4ff, #b592ff); }
+[data-negro] .d-rango, [data-negro] .d-avance.bien { stroke: #c9b2ff; }
+[data-negro] .prog-salud { background: linear-gradient(170deg, #3b2470, #140a2c); }
+[data-negro] .estado-dia { color: #c4a8ff; }
+[data-negro] .total { background: #08050f; box-shadow: inset 0 0 0 1px rgb(var(--anillo) / .6); }
+[data-negro] .mira { box-shadow: 0 0 0 100vmax rgb(0 0 0 / .6), inset 0 0 0 2.5px #c9b2ff; }

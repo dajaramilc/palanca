@@ -26,7 +26,7 @@ An installable calisthenics, gym and nutrition web app, in Spanish, designed for
 
 ### Exercises
 
-- 316 exercises across 13 progression ladders, called "palancas" (pull-up, front lever, planche, handstand, muscle-up, human flag and others), plus a catalog.
+- 356 exercises across 13 progression ladders, called "palancas" (pull-up, front lever, planche, handstand, muscle-up, human flag and others), plus a catalog.
 - A 3D mannequin shows the key positions of every exercise.
 - Optional reminders for workouts, streak and meals, with three levels of insistence.
 - You can create your own exercises and routines.
@@ -70,7 +70,7 @@ A chat that searches 75 training notes and cites the ones it uses. It can propos
 
 - Optional Google sign-in, open to anyone. Workouts, measurements and meals are backed up automatically and come back on a new phone. Photos stay on the phone.
 - Each person gets separate storage. The last 5 versions can be restored, and the account can be deleted from the app.
-- On the public app, AI works only for its owner or with an access code. To use your own Gemini or NVIDIA key, follow [Turn on AI with your own key](docs/install.md#turn-on-ai-with-your-own-key).
+- On the public app, AI works only for its owner or with an access code. To use your own Gemini, Claude or NVIDIA key, follow [Turn on AI with your own key](docs/install.md#turn-on-ai-with-your-own-key).
 - [Privacy policy](https://app.palanca.workers.dev/privacidad) and [terms of use](https://app.palanca.workers.dev/terminos), in Spanish.
 
 ### Design
@@ -154,7 +154,7 @@ flowchart LR
     Index[("Indexes: notes and foods")]
     API --- Index
   end
-  Gemini["Gemini API, or NVIDIA"]
+  Gemini["Gemini API, Claude or NVIDIA"]
   Accounts[("Durable Objects: one backup per person")]
   Google["Google sign-in"]
   Assets --> App
@@ -210,7 +210,7 @@ Your workouts, measurements and photos stay on the phone (localStorage and Index
 | Signing in with Google (optional) | You go to Google, which returns your email and an identifier to your Worker. The backup (profile, workouts, weights, measurements, meals, notes and chat; no photos or code) stays in your Cloudflare account until you delete it. Anyone can sign in with Google and each person gets separate storage; as the administrator you could read that data. |
 | Turning on notifications | To your Worker: the phone's subscription, chosen days and times, time zone, date of your last activity and meal, streak length and pause dates. Stored in your Cloudflare account. The notification text travels encrypted through Apple's, Google's, Mozilla's or Microsoft's push service. |
 
-Whatever is sent goes through your Worker to Google. If you set `NVIDIA_API_KEY` (optional), the coach, workout adjustments, food logging and the body scan fall back to NVIDIA when Gemini does not respond. On the [Gemini free tier](https://aistudio.google.com/docs/terms), Google may use it to improve its products and human reviewers may read it; Google asks you not to send sensitive or personal information. The same terms require users to be 18 or older and treat the European Economic Area, Switzerland and the UK differently: read them before publishing your copy.
+Whatever is sent goes through your Worker to Google. If you set `ANTHROPIC_API_KEY` (optional), it goes to Anthropic first. If you set `NVIDIA_API_KEY` (optional), the coach, workout adjustments, food logging and the body scan fall back to NVIDIA when Gemini does not respond. On the [Gemini free tier](https://aistudio.google.com/docs/terms), Google may use it to improve its products and human reviewers may read it; Google asks you not to send sensitive or personal information. The same terms require users to be 18 or older and treat the European Economic Area, Switzerland and the UK differently: read them before publishing your copy.
 
 ## Commands
 

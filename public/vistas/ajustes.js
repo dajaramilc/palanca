@@ -3,7 +3,7 @@ import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, 
 import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, EQUIPO, FAMILIAS, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
 import { clave, estadoInicial } from '../logica/logica.js';
-import { BASE } from '../logica/plan.js';
+import { BASE, MODOS, ponerModo } from '../logica/plan.js';
 import { exportarCSV, importar } from '../logica/importar.js';
 import { crearICS, NOMBRES_DIA } from '../logica/recordatorio.js';
 import * as A from '../nucleo/avisos.js';
@@ -61,7 +61,8 @@ function plan() {
     const texto = falta ? `Entra al plan cuando llegues a ${EJ[FAMILIAS[base[0]].pasos[base[1]][0]].nombre}.` : 'Entra al plan con tu paso actual.';
     return `<li><button type="button" class="item toca" data-a="ajMeta" data-x="${f}" aria-pressed="${elegida}" ${!elegida && metas.length >= MAXIMO ? 'disabled' : ''}>${figuraEj(EJ[F.pasos.at(-1)[0]])}<span class="cuerpo-item"><b>${F.nombre}</b><span class="tenue chico">${texto}</span></span>${icono(elegida ? 'listo' : 'mas')}</button></li>`;
   };
-  return `<h3>Objetivo</h3><div class="pila" role="group" aria-label="Objetivo">${Object.entries(OBJETIVOS).map(([k, [t, f]]) => eleccion('ajObjetivo', k, t, f, pf.objetivo === k)).join('')}</div>
+  return `<h3>Modo</h3><div class="segmentos" style="--n:2;--i:${pf.modo === 'gym' ? 1 : 0}" role="group" aria-label="Modo de entreno">${Object.entries(MODOS).map(([k, t]) => `<button type="button" data-a="ajModo" data-x="${k}" aria-pressed="${pf.modo === k}">${t}</button>`).join('')}</div>
+    <h3>Objetivo</h3><div class="pila" role="group" aria-label="Objetivo">${Object.entries(OBJETIVOS).map(([k, [t, f]]) => eleccion('ajObjetivo', k, t, f, pf.objetivo === k)).join('')}</div>
     <h3>Días por semana</h3><div class="segmentos" style="--n:5;--i:${(pf.dias || 3) - 2}" role="group" aria-label="Días por semana">${[2, 3, 4, 5, 6].map((n) => `<button type="button" data-a="ajDias" data-x="${n}" aria-pressed="${pf.dias === n}">${n}</button>`).join('')}</div>
     <h3>Duración</h3><div class="segmentos" style="--n:4;--i:${Math.max(0, DURACIONES.findIndex(([m]) => m === pf.duracion))}" role="group" aria-label="Duración del entreno">${DURACIONES.map(([m, t]) => `<button type="button" data-a="ajDuracion" data-x="${m}" aria-pressed="${pf.duracion === m}">${t}</button>`).join('')}</div>
     <h3>Experiencia</h3><div class="segmentos" style="--n:4;--i:${pf.experiencia || 0}" role="group" aria-label="Experiencia">${EXPERIENCIA.map((t, i) => `<button type="button" data-a="ajExperiencia" data-x="${i}" aria-pressed="${pf.experiencia === i}">${t}</button>`).join('')}</div>
@@ -89,11 +90,11 @@ function movimiento() {
     <p class="tenue chico">Si tu teléfono ya pide menos movimiento, la app lo respeta aunque elijas Completo.</p>`;
 }
 
-const TEMAS = { auto: 'Automático', claro: 'Claro', oscuro: 'Oscuro' };
+const TEMAS = { auto: 'Auto', claro: 'Claro', oscuro: 'Oscuro', negro: 'Dark plus' };
 function tema() {
   const t = window.palancaTema.leer(), ks = Object.keys(TEMAS);
-  return `<p>Automático sigue el modo de tu iPhone.</p>
-    <div class="segmentos" style="--n:3;--i:${ks.indexOf(t)}" role="group" aria-label="Apariencia">${ks.map((k) => `<button type="button" data-a="ajTema" data-x="${k}" aria-pressed="${k === t}">${TEMAS[k]}</button>`).join('')}</div>`;
+  return `<p>Auto sigue el modo de tu iPhone. Dark plus es negro puro con detalles morados.</p>
+    <div class="segmentos" style="--n:4;--i:${ks.indexOf(t)}" role="group" aria-label="Apariencia">${ks.map((k) => `<button type="button" data-a="ajTema" data-x="${k}" aria-pressed="${k === t}">${TEMAS[k]}</button>`).join('')}</div>`;
 }
 
 function coach() {
@@ -182,7 +183,7 @@ function copia() {
 
 function privacidad() {
   return `<h3>Se queda en este teléfono</h3><p>Tu perfil, entrenos, pesos, medidas, notas y fotos. Sin internet la app sigue funcionando.</p>
-    <h3>Sale del teléfono</h3><p>Solo lo que preguntas al coach y las fotos que eliges analizar. Pasa por el servidor de Palanca y llega a Google. Si Gemini no responde, puede ir a NVIDIA. Las fotos del escaneo salen con la cara tapada.</p>
+    <h3>Sale del teléfono</h3><p>Solo lo que preguntas al coach y las fotos que eliges analizar. Pasa por el servidor de Palanca y llega a la IA que tenga configurada: Gemini (Google), Claude (Anthropic) o NVIDIA. Las fotos del escaneo salen con la cara tapada.</p>
     <h3>Notificaciones</h3><p>Si las activas, el servidor de Palanca guarda los días y horas que eliges, tu zona horaria, la fecha de tu última actividad y de tu última comida, los días de racha y las fechas de pausa. Nada de nombre, medidas ni fotos.</p>
     ${C.cuenta().disponible ? '<h3>Copia en la nube</h3><p>Si entras con Google, el servidor de Palanca guarda tu correo y las últimas 5 copias de tu perfil, entrenos, pesos, medidas, comidas, notas y chat. Las fotos y el código no viajan. Cada cuenta ve solo lo suyo; quien administra el servidor podría acceder a lo guardado. La borras desde Cuenta.</p>' : ''}
     <p class="nota">Sin código de coach ni sesión, nada sale del teléfono hacia la IA.</p>
@@ -191,7 +192,7 @@ function privacidad() {
 }
 
 function acerca() {
-  return `<h3>Palanca 2.0.0</h3><p>Entrenador de calistenia para iPhone, en español. Todo corre en el teléfono y el servidor solo sirve para la IA.</p>
+  return `<h3>Palanca 2.0.0</h3><p>Entrenador de calistenia y gym para iPhone, en español. Todo corre en el teléfono y el servidor solo sirve para la IA.</p>
     <a class="boton claro" href="https://github.com/dajaramilc/palanca" target="_blank" rel="noopener">Código en GitHub</a>
     <h3>Créditos y licencias</h3><p class="chico">Código con licencia MIT. Tipografía Archivo, con licencia SIL Open Font License 1.1. Puntos del cuerpo con MediaPipe y el modelo BlazePose, con licencia Apache 2.0. Detalles en THIRD_PARTY.md.</p>`;
 }
@@ -357,6 +358,7 @@ registrar({
   acciones: {
     ajGrupo: (k) => { abrir(GRUPOS[k][0], () => GRUPOS[k][2](), { clase: 'aj-hoja' }); if (k === 'avisos') prepararAvisos(); if (k === 'cuenta') prepararCuenta(); },
     ajSexo: (v) => { S.perfil.sexo = v; guardar(); pintar(); },
+    ajModo: (m) => cambiarPlan(() => { if (m === S.perfil.modo) return false; ponerModo(S.perfil, m); S.hoy = null; }),
     ajObjetivo: (v) => cambiarPlan(() => { S.perfil.objetivo = v; }),
     ajDias: (n) => cambiarPlan(() => { S.perfil.dias = Number(n); }),
     ajDuracion: (m) => cambiarPlan(() => { S.perfil.duracion = Number(m); }),

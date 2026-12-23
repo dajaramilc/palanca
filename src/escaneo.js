@@ -1,5 +1,5 @@
 // Valoración del escaneo corporal con Gemini. Solo mayores de edad; las fotos llegan con la cara tapada.
-import { generar, leerFotos } from './gemini.js';
+import { generar, servicios, leerFotos } from './gemini.js';
 import { alto, json } from './comun.js';
 import { GRUPOS_IA, VISTAS, EDAD_ESCANEO, CIFRAS } from '../public/logica/escaneo.js';
 
@@ -62,7 +62,7 @@ export async function escaneo(env, cuerpo) {
   const fotos = leerFotos(cuerpo.fotos, VISTAS.length), lados = lista(cuerpo.lados);
   if (fotos.length !== cuerpo.fotos.length || lados.length !== fotos.length || new Set(lados).size !== lados.length || !lados.every((l) => VISTAS.includes(l))) throw alto('Las fotos no llegaron bien. Intenta otra vez.');
   const mensajes = [{ rol: 'yo', fotos, texto: JSON.stringify({ fotos_en_orden: lados, datos }) }];
-  const r = await generar(env.GEMINI_API_KEY, { sistema: SISTEMA, esquema: ESQUEMA, mensajes, respaldo: env.NVIDIA_API_KEY });
+  const r = await generar(env.GEMINI_API_KEY, { sistema: SISTEMA, esquema: ESQUEMA, mensajes, ...servicios(env) });
   const salida = limpiar(JSON.parse(r.texto));
   return json(r.modelo.startsWith('nvidia/') ? { ...salida, respaldo: true } : salida);
 }

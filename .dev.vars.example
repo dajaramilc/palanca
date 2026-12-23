@@ -3,3 +3,6 @@ GEMINI_API_KEY=pega-aqui-tu-llave-de-gemini
 CODIGO=cambia-este-codigo
 # Opcional: respaldo cuando Gemini se queda sin cupo (build.nvidia.com)
 # NVIDIA_API_KEY=pega-aqui-tu-llave-de-nvidia
+# Opcional: Claude, de pago por uso (platform.claude.com). Si está, responde de primero
+# ANTHROPIC_API_KEY=pega-aqui-tu-llave-de-claude
+# CLAUDE_MODELO=claude-haiku-5-5

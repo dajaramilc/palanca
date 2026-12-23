@@ -160,21 +160,25 @@ El coach, el ajuste del entreno, la comida por foto o texto y la valoración del
 | API | Llave | Qué tener en cuenta |
 |---|---|---|
 | Gemini, de Google (sugerida) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Nivel gratuito con límites por día. Es la que mejor busca en los apuntes y los alimentos. |
+| Claude, de Anthropic | [platform.claude.com](https://platform.claude.com/settings/keys) | Se paga por uso. La suscripción de Claude no es una llave. Si está, responde de primero; las otras quedan de respaldo. |
 | NVIDIA | [build.nvidia.com](https://build.nvidia.com) | Acceso gratuito con límites. Sirve sola o como respaldo de Gemini. A veces no acepta fotos. |
 
 1. Publica tu copia con los pasos [1 a 3](#1-requisitos) y [6](#6-publicarla-en-cloudflare) de esta guía.
-2. Crea una de las dos llaves, o ambas.
+2. Crea una de las tres llaves, o varias.
 3. Guárdalas en Cloudflare. Cada comando te pide el valor; pon solo las que tengas:
 
    ```bash
    npx wrangler secret put GEMINI_API_KEY
    npx wrangler secret put NVIDIA_API_KEY
+   npx wrangler secret put ANTHROPIC_API_KEY
    npx wrangler secret put CODIGO
    ```
 
+   Con Claude se usa `claude-opus-5-6`. Para gastar menos, guarda también `CLAUDE_MODELO` con `claude-haiku-5-5`: cuesta mucho menos y responde con menos detalle. Opus 5.6 exige que Anthropic guarde lo enviado 30 días.
+
 4. Abre tu copia, entra al Coach y escribe el `CODIGO` que inventaste.
 
-No publiques las llaves ni las subas a GitHub. Lo que envías a la IA llega a Google o a NVIDIA: lee sus condiciones antes de usar datos sensibles.
+No publiques las llaves ni las subas a GitHub. Lo que envías a la IA llega a Google, a Anthropic o a NVIDIA: lee sus condiciones antes de usar datos sensibles.
 
 ## Entrar con Google y copia automática
 
@@ -250,8 +254,8 @@ Abre la app, ciérrala y ábrela otra vez: la versión guardada se muestra prime
 | Error de `engine` o Wrangler no arranca | Node.js anterior a 22.19, o un sistema no admitido. | Actualiza Node.js y revisa la tabla de requisitos. |
 | `Address already in use` | Otro programa usa el puerto 8787. | Cierra el otro, o corre `npm run dev -- --port 8788`. |
 | «El código de acceso no coincide» | El código escrito no es igual a `CODIGO`, falta el secreto en Cloudflare o tiene mayúsculas. | Usa minúsculas. En local, reinicia `npm run dev` tras editar `.dev.vars`. Publicada, repite `npx wrangler secret put CODIGO`. |
-| El coach no responde | Falta la llave, no es válida o no hay internet. | Revisa `GEMINI_API_KEY`. |
-| «Se acabó el cupo gratuito de Gemini» | Límite del nivel gratuito. | Espera un minuto. Si sigue, vuelve al día siguiente. |
+| El coach no responde | Falta la llave, no es válida o no hay internet. | Revisa la llave que pusiste (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY` o `NVIDIA_API_KEY`). |
+| «Se acabó el cupo de la IA» | Límite de la API que usas. | Espera un minuto. Si sigue, vuelve al día siguiente. |
 | No llegan las notificaciones | La app no está instalada, el permiso está apagado o el iPhone está en un modo de concentración. | En Ajustes del iPhone, Notificaciones, Palanca, permítelas. Luego «Enviar una de prueba»; si falla, desactiva y vuelve a activar. |
 | La cámara no abre en el teléfono | La página no usa HTTPS o negaste el permiso. | Usa el túnel o la app publicada y revisa el permiso en los ajustes del navegador. |
 | La pantalla se apaga durante el entreno | El navegador no permite mantenerla encendida, o la página no usa HTTPS. | Usa HTTPS y, si sigue, sube el tiempo de bloqueo del teléfono. |

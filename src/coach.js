@@ -1,7 +1,7 @@
 // Coach con apuntes (RAG), propuesta de entreno opcional y cambios al entreno del día.
 import indice from './indice.json' with { type: 'json' };
 import { buscar } from './buscar.js';
-import { generar, vectorizar } from './gemini.js';
+import { generar, servicios, vectorizar } from './gemini.js';
 import { json } from './comun.js';
 import { EJ, necesita } from '../public/datos/datos.js';
 import { recortar } from '../public/logica/plan.js';
@@ -119,17 +119,17 @@ export async function coach(env, { mensajes, contexto, items, disponibles }) {
   const fin = Date.now() + 58000;
   let salida = { texto: '', entreno: null };
   try {
-    const { texto: crudo } = await generar(env.GEMINI_API_KEY, { sistema, mensajes: charla, esquema, tope: fin - Date.now(), respaldo: env.NVIDIA_API_KEY });
+    const { texto: crudo } = await generar(env.GEMINI_API_KEY, { sistema, mensajes: charla, esquema, tope: fin - Date.now(), ...servicios(env) });
     salida = leerRespuesta(crudo, ids);
   } catch (e) {
     if (e.estado !== 502 || fin - Date.now() < 2500) throw e;
   }
   // Si el JSON llegó roto o vacío, reintentamos sin esquema para no perder la respuesta
   if (!salida.texto && fin - Date.now() >= 2500) {
-    const { texto: libre } = await generar(env.GEMINI_API_KEY, { sistema: sistemaLibre, mensajes: charla, tope: fin - Date.now(), respaldo: env.NVIDIA_API_KEY });
+    const { texto: libre } = await generar(env.GEMINI_API_KEY, { sistema: sistemaLibre, mensajes: charla, tope: fin - Date.now(), ...servicios(env) });
     salida = leerRespuesta(libre, ids);
   }
-  if (!salida.texto) throw Object.assign(new Error('Gemini no respondió'), { estado: 502 });
+  if (!salida.texto) throw Object.assign(new Error('La IA no respondió'), { estado: 502 });
   return json({ texto: salida.texto, fuentes: fuentesCitadas(salida.texto, apuntes), entreno: salida.entreno, porSignificado: !!vector });
 }
 
@@ -141,7 +141,7 @@ export async function ajustar(env, { pedido, items, disponibles, contexto }) {
 LISTA\n${listaEjercicios(ids)}
 DEPORTISTA\n${String(contexto || '').slice(0, 4000)}
 ENTRENO DE HOY\n${JSON.stringify(leerItems(items))}`;
-  const { texto } = await generar(env.GEMINI_API_KEY, { sistema, esquema: esquemaEntreno(ids), mensajes: [{ rol: 'yo', texto: textoPedido.slice(0, 500) }], respaldo: env.NVIDIA_API_KEY });
+  const { texto } = await generar(env.GEMINI_API_KEY, { sistema, esquema: esquemaEntreno(ids), mensajes: [{ rol: 'yo', texto: textoPedido.slice(0, 500) }], ...servicios(env) });
   let datos;
   try { datos = JSON.parse(texto); } catch { return json({ error: 'No encontré un cambio que sirva. Dilo de otra forma.' }, 422); }
   const entreno = armarEntreno(datos, ids);

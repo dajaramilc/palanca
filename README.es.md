@@ -26,7 +26,7 @@ App web instalable de calistenia, gimnasio y nutrición, en español, pensada pa
 
 ### Ejercicios
 
-- 316 ejercicios en 13 escaleras de progresión, llamadas palancas (dominada, front lever, planche, pino, muscle-up, bandera y otras), más un catálogo.
+- 356 ejercicios en 13 escaleras de progresión, llamadas palancas (dominada, front lever, planche, pino, muscle-up, bandera y otras), más un catálogo.
 - Un maniquí 3D muestra las posturas clave de cada ejercicio.
 - Notificaciones opcionales de entreno, racha y comida, con tres niveles de insistencia.
 - Puedes crear tus ejercicios y rutinas.
@@ -70,7 +70,7 @@ Un chat que busca en 75 apuntes de entrenamiento y cita los que usa. Puede propo
 
 - Cualquiera puede entrar con Google, si quiere. Los entrenos, medidas y comidas se copian solos y vuelven en un teléfono nuevo. Las fotos se quedan en el teléfono.
 - Cada persona tiene su espacio separado. Se puede volver a las últimas 5 versiones y eliminar la cuenta desde la app.
-- En la app pública, la IA solo funciona para su dueño o con un código de acceso. Para usar tu propia llave de Gemini o NVIDIA, sigue [Activar la IA con tu propia llave](docs/instalacion.md#activar-la-ia-con-tu-propia-llave).
+- En la app pública, la IA solo funciona para su dueño o con un código de acceso. Para usar tu propia llave de Gemini, Claude o NVIDIA, sigue [Activar la IA con tu propia llave](docs/instalacion.md#activar-la-ia-con-tu-propia-llave).
 - [Política de privacidad](https://app.palanca.workers.dev/privacidad) y [términos de uso](https://app.palanca.workers.dev/terminos).
 
 ### Diseño
@@ -154,7 +154,7 @@ flowchart LR
     Indice[("Índices: apuntes y alimentos")]
     API --- Indice
   end
-  Gemini["API de Gemini, o NVIDIA"]
+  Gemini["API de Gemini, Claude o NVIDIA"]
   Cuentas[("Durable Objects: una copia por persona")]
   Google["Entrar con Google"]
   Estaticos --> App
@@ -210,7 +210,7 @@ Tus entrenos, medidas y fotos viven en el teléfono (localStorage e IndexedDB). 
 | Entrar con Google (opcional) | Vas a Google, que devuelve a tu Worker tu correo y un identificador. La copia (perfil, entrenos, pesos, medidas, comidas, notas y chat; sin fotos ni código) se guarda en tu cuenta de Cloudflare hasta que la borres. Puede entrar cualquier persona con Google y cada una tiene su espacio aparte; tú, como administrador, podrías ver esos datos. |
 | Activar las notificaciones | A tu Worker: la suscripción del teléfono, los días y horas elegidos, la zona horaria, la fecha de la última actividad y comida, los días de racha y las fechas de pausa. Se guardan en tu cuenta de Cloudflare. El texto del aviso viaja cifrado por el servicio de Apple, Google, Mozilla o Microsoft. |
 
-Lo que se envía pasa por tu Worker y llega a Google. Si configuras `NVIDIA_API_KEY` (opcional), el coach, los ajustes, la comida y el escaneo usan NVIDIA cuando Gemini no responde. En el [nivel gratuito de Gemini](https://aistudio.google.com/docs/terms), Google puede usarlo para mejorar sus productos y puede haber revisión humana; pide no enviar información sensible o personal. Los mismos términos exigen ser mayor de 18 años y tratan distinto el Espacio Económico Europeo, Suiza y el Reino Unido: léelos antes de publicar tu copia.
+Lo que se envía pasa por tu Worker y llega a Google. Si configuras `ANTHROPIC_API_KEY` (opcional), llega primero a Anthropic. Si configuras `NVIDIA_API_KEY` (opcional), el coach, los ajustes, la comida y el escaneo usan NVIDIA cuando Gemini no responde. En el [nivel gratuito de Gemini](https://aistudio.google.com/docs/terms), Google puede usarlo para mejorar sus productos y puede haber revisión humana; pide no enviar información sensible o personal. Los mismos términos exigen ser mayor de 18 años y tratan distinto el Espacio Económico Europeo, Suiza y el Reino Unido: léelos antes de publicar tu copia.
 
 ## Comandos
 

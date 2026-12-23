@@ -36,7 +36,9 @@ const fila = (i) => {
   return `<li data-k="${i.ej}"><button class="item toca" data-a="ejercicio" data-x="${i.ej}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${s.motivo}</span></span><span class="dato num">${i.series} × ${s.r}${uni(e)}</span></button></li>`;
 };
 
-const lugares = Object.keys(LUGARES);
+const lugares = Object.keys(LUGARES), modos = Object.keys(P.MODOS);
+// Calistenia o gym: se ve al abrir la app y cambia el plan completo
+const modo = () => `<section class="placa modo-hoy" data-k="modo"><div class="segmentos" style="--n:2;--i:${modos.indexOf(S.perfil.modo)}" role="group" aria-label="Modo de entreno">${modos.map((m) => `<button data-a="modo" data-x="${m}" aria-pressed="${m === S.perfil.modo}">${P.MODOS[m]}</button>`).join('')}</div></section>`;
 function entreno() {
   const t = hoy(), hechoHoy = S.sesiones.some((s) => L.clave(s.fecha) === L.clave(Date.now()));
   return `<section class="placa densa" id="entreno-hoy" data-k="entreno">
@@ -64,10 +66,16 @@ function plan() {
 }
 
 registrar({
-  vistas: { hoy: { html: () => cabecera(saludo(), fecha(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' })) + semana() + entreno() + razones() + plan() } },
+  vistas: { hoy: { html: () => cabecera(saludo(), fecha(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' })) + modo() + semana() + entreno() + razones() + plan() } },
   acciones: {
     programas: () => { ui.biblio = 'prog'; ir('biblioteca'); },
-    lugar: (l) => { if (l === S.perfil.lugar) return; voltear('#entreno-hoy', () => { S.perfil.lugar = l; S.perfil.equipo = S.perfil.lugares[l]; if (S.hoy) S.hoy.ajuste = null; guardar(); pintar(); }, 'Y', lugares.indexOf(l) > lugares.indexOf(S.perfil.lugar) ? 1 : -1); },
+    modo: (m) => {
+      if (m === S.perfil.modo) return;
+      voltear('#entreno-hoy', () => { P.ponerModo(S.perfil, m); S.hoy = null; guardar(); pintar(); }, 'Y', m === 'gym' ? 1 : -1);
+      const p = P.programaDe(S);
+      if (p && !p.fin) avisar(`Sigues en «${p.nombre}». El modo se nota cuando lo termines o lo dejes.`);
+    },
+    lugar: (l) => { if (l === S.perfil.lugar) return; voltear('#entreno-hoy', () => { S.perfil.lugar = l; S.perfil.antes = null; S.perfil.equipo = S.perfil.lugares[l]; if (S.hoy) S.hoy.ajuste = null; guardar(); pintar(); }, 'Y', lugares.indexOf(l) > lugares.indexOf(S.perfil.lugar) ? 1 : -1); },
     energia: () => { soloHoy({ energia: hoy().energia === 'baja' ? null : 'baja' }); pintar(); },
     hojaTiempo: () => abrir('Cuánto tiempo tienes', () => `<p class="tenue">Quito series, y al final ejercicios, hasta que quepa. Solo vale para hoy.</p><div class="opciones">${[20, 30, 45, 60, 0].map((m) => `<button class="ficha" data-a="tiempo" data-x="${m}" aria-pressed="${hoy().limite === m}">${m ? `${m} minutos` : 'Sin límite'}</button>`).join('')}</div>`),
     tiempo: (m) => { cerrar(); soloHoy({ minutos: Number(m) }); voltear('#entreno-hoy', pintar, 'X'); },
