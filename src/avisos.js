@@ -319,6 +319,11 @@ export class Avisos {
   async fetch(req) {
     const ruta = new URL(req.url).pathname;
     try {
+      if (ruta === '/_borrar') { // solo la usa el Worker, al eliminar la cuenta. Las claves no son datos de nadie
+        for (const k of ['suscripciones', 'datos', 'usadas']) await this.guarda.delete(k);
+        await this.guarda.deleteAlarm();
+        return json({ ok: true });
+      }
       if (ruta === '/api/avisos' && req.method === 'GET') return json({ clave: (await this.claves()).publica });
       const hacer = req.method === 'POST' && { '/api/avisos': 'suscribir', '/api/avisos-prueba': 'probar', '/api/avisos-quitar': 'quitar', '/api/avisos-vista': 'vista' }[ruta];
       if (!hacer) return json({ error: 'Ruta no válida.' }, 404);

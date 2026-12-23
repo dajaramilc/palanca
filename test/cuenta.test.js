@@ -479,3 +479,23 @@ test('la sesión se alarga sola con el uso, como mucho una vez al día', async (
   assert.equal((await vencida.json()).sesion, false);
   assert.equal(vencida.headers.get('set-cookie'), null, 'una vencida no revive');
 });
+
+test('eliminar la cuenta borra todo lo de esa persona y nada de las demás', async (t) => {
+  conGoogle(t);
+  const { env, pedir, entrar, sesionNueva, cookieDe, casas, mapa } = entorno(), avisos = [];
+  env.AVISOS = { idFromName: (n) => n, get: (n) => ({ fetch: async (r) => { avisos.push([n, new URL(r.url).pathname]); return Response.json({}); } }) };
+  const diego = await sesionNueva(), ana = cookieDe((await entrar({ sub: '222', codigo: '' })).sesion);
+  for (const cookie of [diego, ana]) await pedir('copia', { metodo: 'PUT', cuerpo: { base: 0, datos: DATOS(2) }, cookie });
+  const borrar = (op) => pedir('cuenta', { metodo: 'DELETE', cuerpo: {}, ...op });
+  assert.equal((await borrar({ cookie: ana, origen: 'https://evil.example' })).status, 403);
+  assert.equal((await borrar({})).status, 401);
+  assert.equal(avisos.length, 0);
+  assert.match((await borrar({ cookie: ana })).headers.get('set-cookie'), /Max-Age=0/);
+  const suya = [...casas.keys()].find((n) => n !== 'yo');
+  assert.equal(casas.get(suya).mapa.size, 0);
+  assert.deepEqual(avisos, [[suya, '/_borrar']]);
+  assert.equal((await pedir('copia', { cookie: ana })).status, 401);
+  assert.equal((await pedir('copia', { cookie: diego })).status, 200);
+  assert.equal((await borrar({ cookie: diego })).status, 200);
+  assert.ok(![...mapa.keys()].some((k) => k.startsWith('copia:') || k === 'dueno'));
+});

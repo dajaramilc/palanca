@@ -12,7 +12,7 @@ const ARCHIVO_SW = path.join(RAIZ_PUBLIC, 'sw.js');
 
 // Archivos y carpetas fuera de la precarga principal
 function seExcluye(rel) {
-  return rel === 'sw.js' || rel === '_headers' || rel.startsWith('vision/') || rel.startsWith('maniqui/') || rel.startsWith('arranque/');
+  return rel === 'sw.js' || rel === '_headers' || rel === 'privacidad.html' || rel === 'terminos.html' || rel.startsWith('vision/') || rel.startsWith('maniqui/') || rel.startsWith('arranque/');
 }
 
 // Recorre public/ y devuelve rutas relativas ordenadas en formato ./ruta

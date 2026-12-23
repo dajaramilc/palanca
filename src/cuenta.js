@@ -212,6 +212,17 @@ export class Cuenta {
     return r;
   }
 
+  // Borra todo lo de esta persona. Los intentos de entrar no son suyos: en la puerta son de todos
+  async eliminar(req) {
+    if (!propio(req)) throw alto('Elimina la cuenta desde la app.', 403);
+    if (!(await this.sesion(req))) throw alto('Tu sesión venció. Entra otra vez con Google.', 401);
+    for (const v of await this.leer('versiones', [])) await this.borrarTrozos(v);
+    for (const k of ['versiones', 'rev', 'borrada', 'sesiones', 'dueno']) await this.guarda.delete(k);
+    const r = json({ ok: true });
+    r.headers.append('set-cookie', ponerGalleta('__Host-sesion', '', 0));
+    return r;
+  }
+
   async borrarTrozos(version) {
     for (let i = 0; i < version.trozos; i++) await this.guarda.delete(`copia:${version.rev}:${i}`);
   }
@@ -273,6 +284,7 @@ export class Cuenta {
       if (ruta === '/_sesion') return new Response(null, { status: (await this.sesion(req)) ? 204 : 401 });
       if (ruta === '/_abrir') return new Response(await this.abrirSesion(await req.json()));
       if (ruta === '/api/cuenta' && req.method === 'GET') return await this.estado(req);
+      if (ruta === '/api/cuenta' && req.method === 'DELETE') return await this.eliminar(req);
       if (ruta === '/api/copia') return await this.copia(req);
       const hacer = req.method === 'POST' && { '/api/cuenta/entrar': 'entrar', '/api/cuenta/vuelta': 'vuelta', '/api/cuenta/canjear': 'canjear', '/api/cuenta/salir': 'salir' }[ruta];
       return hacer ? await this[hacer](req) : json({ error: 'Ruta no válida.' }, 404);

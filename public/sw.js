@@ -1,6 +1,6 @@
 // Caché sin conexión para Palanca. Rutas relativas al alcance para funcionar también en subcarpetas.
 // INICIO-CACHE
-const VERSION = '114f8accfe';
+const VERSION = 'cda3e7b020';
 const ARCHIVOS = [
   './app.js',
   './datos/alimentos.json',
@@ -22,6 +22,7 @@ const ARCHIVOS = [
   './estilo/escena.css',
   './estilo/hoy.css',
   './estilo/inicio.css',
+  './estilo/legal.css',
   './estilo/niveles.css',
   './estilo/oscuro.css',
   './estilo/piezas.css',
@@ -172,6 +173,8 @@ self.addEventListener('fetch', (e) => {
 
   const relativa = url.pathname.slice(base.pathname.length);
   if (relativa.startsWith('api/')) return;
+
+  if (/^(privacidad|terminos)(\.html)?$/.test(relativa)) return; // páginas sueltas: siempre de la red
 
   // Navegación: responde siempre con index.html guardado en caché
   if (e.request.mode === 'navigate') {

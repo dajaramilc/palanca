@@ -186,7 +186,8 @@ function privacidad() {
     <h3>Notificaciones</h3><p>Si las activas, el servidor de Palanca guarda los días y horas que eliges, tu zona horaria, la fecha de tu última actividad y de tu última comida, los días de racha y las fechas de pausa. Nada de nombre, medidas ni fotos.</p>
     ${C.cuenta().disponible ? '<h3>Copia en la nube</h3><p>Si entras con Google, el servidor de Palanca guarda tu correo y las últimas 5 copias de tu perfil, entrenos, pesos, medidas, comidas, notas y chat. Las fotos y el código no viajan. Cada cuenta ve solo lo suyo; quien administra el servidor podría acceder a lo guardado. La borras desde Cuenta.</p>' : ''}
     <p class="nota">Sin código de coach ni sesión, nada sale del teléfono hacia la IA.</p>
-    <h3>Nivel gratuito de Gemini</h3><p>Google puede usar lo que se envía para mejorar sus productos, y puede haber revisión humana. No envíes datos sensibles ni personales.</p>`;
+    <h3>Nivel gratuito de Gemini</h3><p>Google puede usar lo que se envía para mejorar sus productos, y puede haber revisión humana. No envíes datos sensibles ni personales.</p>
+    <p class="legales tenue chico"><a href="privacidad.html">Política de privacidad</a><a href="terminos.html">Términos de uso</a></p>`;
 }
 
 function acerca() {
@@ -207,7 +208,9 @@ function grupoCuenta() {
     <h3>Versiones anteriores</h3>${!v ? '<p class="tenue" role="status">Buscando las versiones.</p>' : v.error ? `<p class="nota" role="alert">${esc(v.error)}</p>` : v.lista.length ? `<ul class="lista">${v.lista.map(C.filaVersion).join('')}</ul>` : '<p class="tenue">Todavía no hay ninguna.</p>'}
     ${C.hayAnterior() ? '<button type="button" class="boton claro" data-a="cuentaDeshacer">Deshacer la última descarga</button>' : ''}
     <button type="button" class="enlace" data-a="cuentaSalir">Cerrar sesión</button>
-    <button type="button" class="enlace rojo" data-a="cuentaBorrarNube" data-seguro="Toca otra vez para borrar la copia">Borrar la copia de la nube</button>`;
+    <button type="button" class="enlace rojo" data-a="cuentaBorrarNube" data-seguro="Toca otra vez para borrar la copia">Borrar la copia de la nube</button>
+    <button type="button" class="enlace rojo" data-a="cuentaEliminar" data-seguro="Toca otra vez para eliminarla">Eliminar mi cuenta</button>
+    <p class="tenue chico">Eliminarla borra del servidor tu correo, tus copias y tus notificaciones. Lo de este teléfono se queda.</p>`;
 }
 
 async function prepararCuenta() {

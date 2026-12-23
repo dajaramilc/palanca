@@ -30,6 +30,11 @@ export default {
     const { pathname } = new URL(req.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (/^\/api\/cuenta\/(entrar|vuelta|canjear)$/.test(pathname)) return cuenta(env, 'yo').fetch(req);
+    if (pathname === '/api/cuenta' && req.method === 'DELETE') {
+      const r = await cuenta(env, casa(req)).fetch(req);
+      if (r.ok) await env.AVISOS.get(env.AVISOS.idFromName(casa(req))).fetch(new Request('https://avisos/_borrar', { method: 'POST' }));
+      return r;
+    }
     if (/^\/api\/(cuenta(\/salir)?|copia)$/.test(pathname)) return cuenta(env, casa(req)).fetch(req);
     const dado = req.headers.get('x-codigo') || '', conCodigo = Boolean(env.CODIGO) && (await mismoCodigo(dado, env.CODIGO));
     const quien = await sesionDe(env, req);
