@@ -11,7 +11,7 @@ import { VISTAS, EDAD_ESCANEO, GRUPOS_IA, CIFRAS, edadDe, revisar, movido, medir
 
 const NOMBRE = { frente: 'Frente', perfil: 'Perfil', espalda: 'Espalda' };
 const MUSCULO = { hombros: 'hombro', pecho: 'pecho', brazos: 'triceps', espalda: 'dorsal', abdomen: 'abdomen', piernas: 'cuadriceps' };
-const PRIVACIDAD = 'Las fotos viajan a Gemini con la cara tapada. En el nivel gratuito, Google puede usarlas para mejorar sus productos y personas pueden revisarlas.';
+const PRIVACIDAD = 'Las fotos viajan a Gemini con la cara tapada. Si Gemini no responde, pueden llegar a NVIDIA. En el nivel gratuito, Google puede usarlas para mejorar sus productos y personas pueden revisarlas.';
 const dia = (t) => fecha(t, { day: 'numeric', month: 'short', year: 'numeric' });
 const signo = (v, dec) => (v > 0 ? '+' : '') + cifra(v, dec);
 const adulto = () => edadDe(S.perfil?.nacimiento) >= EDAD_ESCANEO;
@@ -232,7 +232,7 @@ const enClaro = (e) => (/fetch|import|wasm|model|network/i.test(e.message) ? 'No
 
 async function procesar(f) {
   apagar();
-  Object.assign(f, { fase: 'proceso', paso: 0, fallo: '', pasos: ['Preparando el medidor', 'Midiendo en tu teléfono', ...(f.modo === 'ia' ? ['Gemini está mirando, tarda entre 10 y 40 segundos'] : [])] });
+  Object.assign(f, { fase: 'proceso', paso: 0, fallo: '', pasos: ['Preparando el medidor', 'Midiendo en tu teléfono', ...(f.modo === 'ia' ? ['La IA está mirando, tarda entre 10 y 60 segundos'] : [])] });
   pintar(); scrollTo(0, 0);
   try {
     await cargar();
@@ -296,7 +296,7 @@ function valoracion(e, v) {
   if (!ia) return `<section class="placa morada" data-k="sin-ia"><h2>Valoración de la IA</h2>${aviso || '<p>Este escaneo tiene solo lo medido en tu teléfono.</p>'}
     <p class="tenue chico">${PRIVACIDAD}</p>
     ${v.pideCodigo && !hayAcceso() ? `<form class="pila" data-k="codigo" data-f="escCodigo"><label class="campo">Código de acceso<input class="texto" type="password" name="codigo" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><button class="boton claro">Activar y pedir valoración</button></form>`
-    : `<button class="boton claro" data-k="pedir" data-a="escPedirIA" ${v.pidiendo ? 'disabled' : ''}>${v.pidiendo ? 'Gemini está mirando, tarda entre 10 y 40 segundos' : 'Pedir valoración a la IA'}</button>`}</section>`;
+    : `<button class="boton claro" data-k="pedir" data-a="escPedirIA" ${v.pidiendo ? 'disabled' : ''}>${v.pidiendo ? 'La IA está mirando, tarda entre 10 y 60 segundos' : 'Pedir valoración a la IA'}</button>`}</section>`;
   const vistos = Object.entries(GRUPOS_IA).filter(([k]) => Number.isFinite(ia.grupos?.[k]));
   return `<section class="placa morada esc-ia" data-k="ia"><h2>Valoración de la IA</h2>${aviso}
     ${S.ajustes.puntajes ? `<div class="esc-total">${anillo([[ia.total / 100, 'var(--menta)']], 150, `<b class="num" data-cuenta>${num(ia.total, 0)}</b><span>de 100</span>`, `Puntaje total ${num(ia.total, 0)} de 100`)}</div>
@@ -304,7 +304,8 @@ function valoracion(e, v) {
     <p>${esc(ia.resumen)}</p>
     ${ia.grasa ? `<div class="esc-grasa"><span>Grasa corporal estimada</span><b class="num">${num(ia.grasa.min, 0)} a ${num(ia.grasa.max, 0)} %</b></div>` : ''}
     <p class="tenue chico">${ia.seguro < 0.5 ? 'La foto deja ver poco: toma estas cifras con cautela.' : 'Son estimaciones a partir de tus fotos, con un margen de unos 5 puntos.'}</p>
-    ${como('Gemini mira cada grupo muscular en las fotos y lo puntúa con la misma escala para todos: 50 es una persona activa que no entrena, 65 entrena con constancia, 75 es avanzado, 85 muy avanzado y 95 de élite. El total es el promedio de los grupos que se ven. La grasa es un rango a ojo y cambia con la luz y la ropa.')}</section>
+    ${ia.respaldo ? '<p class="tenue chico">Gemini no respondió y la hizo NVIDIA. Puede puntuar distinto, así que compárala con cautela.</p>' : ''}
+    ${como('La IA mira cada grupo muscular en las fotos y lo puntúa con la misma escala para todos: 50 es una persona activa que no entrena, 65 entrena con constancia, 75 es avanzado, 85 muy avanzado y 95 de élite. El total es el promedio de los grupos que se ven. La grasa es un rango a ojo y cambia con la luz y la ropa.')}</section>
     ${enfoque(ia)}`;
 }
 

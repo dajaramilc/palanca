@@ -181,7 +181,7 @@ function copia() {
 
 function privacidad() {
   return `<h3>Se queda en este teléfono</h3><p>Tu perfil, entrenos, pesos, medidas, notas y fotos. Sin internet la app sigue funcionando.</p>
-    <h3>Sale del teléfono</h3><p>Solo lo que preguntas al coach y las fotos que eliges analizar. Pasa por tu servidor y llega a Google. Si Gemini no responde, lo del coach y la comida puede ir a NVIDIA. Las fotos del escaneo solo van a Google.</p>
+    <h3>Sale del teléfono</h3><p>Solo lo que preguntas al coach y las fotos que eliges analizar. Pasa por tu servidor y llega a Google. Si Gemini no responde, puede ir a NVIDIA. Las fotos del escaneo salen con la cara tapada.</p>
     <h3>Notificaciones</h3><p>Si las activas, tu servidor guarda los días y horas que eliges, tu zona horaria, la fecha de tu última actividad y de tu última comida, los días de racha y las fechas de pausa. Nada de nombre, medidas ni fotos.</p>
     ${C.cuenta().disponible ? '<h3>Copia en la nube</h3><p>Si entras con Google, tu servidor guarda tu correo y las últimas 5 copias de tu perfil, entrenos, pesos, medidas, comidas, notas y chat. Las fotos y el código no viajan. La borras desde Cuenta.</p>' : ''}
     <p class="nota">Sin código de coach ni sesión, nada sale del teléfono hacia la IA.</p>
