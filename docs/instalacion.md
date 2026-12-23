@@ -195,7 +195,8 @@ Es opcional. Sin configurarlo, la app no muestra nada de cuentas. Necesita la ap
    Para probar en el computador agrega también `http://localhost:8787/api/cuenta/vuelta`. No hacen falta orígenes de JavaScript.
 4. Copia el ID de cliente (termina en `.apps.googleusercontent.com`) en `GOOGLE_CLIENT_ID`, dentro de `vars` en `wrangler.jsonc`, y publica con `npm run deploy`. Es un dato público. El secreto del cliente no se usa: no lo copies.
 5. En el teléfono, abre la app y toca «Continuar con Google» (o Perfil y ajustes, Cuenta). No pide código. Cada persona que entra tiene su copia y sus notificaciones aparte.
-6. La IA gasta tu cupo, así que solo responde con el `CODIGO` (se escribe en el Coach) o en la cuenta principal: la primera que entra desde un teléfono donde el código ya está activado.
+6. ¿Vas a compartir tu app? Guarda también `GEMINI_API_KEY_2` y `CODIGO_2` con `npx wrangler secret put`: quien escriba ese segundo código usa solo la segunda llave, no la tuya.
+7. La IA gasta tu cupo, así que solo responde con el `CODIGO` (se escribe en el Coach) o en la cuenta principal: la primera que entra desde un teléfono donde el código ya está activado.
 
 En un iPhone con la app instalada, Google se abre aparte y termina en una página con un número de 6 dígitos: ciérrala, vuelve a Palanca y escríbelo. Vale 5 minutos y 5 intentos. No se lo des a nadie: quien lo tenga junto con el enlace que usaste puede entrar a tu copia. Si llegaste a Google por un enlace que te mandaron, cierra la página.
 
