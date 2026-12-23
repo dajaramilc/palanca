@@ -41,3 +41,9 @@ test('si NVIDIA también falla se informa la causa de Gemini', async (t) => {
   red(t, () => new Response('', { status: 503 }));
   await assert.rejects(generar('g', { ...pedido, respaldo: 'n' }), { estado: 429 });
 });
+
+test('sin llave de Gemini, NVIDIA responde sola, también con poco tiempo', async (t) => {
+  const llamadas = red(t, bien);
+  assert.equal((await generar(undefined, { ...pedido, respaldo: 'n', tope: 15000 })).texto, '{"a":1}');
+  assert.ok(llamadas.length === 1 && llamadas[0].url.includes('nvidia'));
+});

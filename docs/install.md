@@ -153,6 +153,29 @@ Android, with [Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE
 
 Menu labels vary a little between versions.
 
+## Turn on AI with your own key
+
+The coach, workout adjustments, food by photo or text and the scan assessment need a language model (LLM) API. The key lives on the server of your own copy of Palanca, never on the phone. You cannot add another key on app.palanca.workers.dev.
+
+| API | Key | Notes |
+|---|---|---|
+| Google Gemini (suggested) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Free tier with daily limits. Best at searching the notes and the food list. |
+| NVIDIA | [build.nvidia.com](https://build.nvidia.com) | Free access with limits. Works alone or as a fallback for Gemini. It sometimes rejects photos. |
+
+1. Publish your copy with steps [1 to 3](#1-requirements) and [6](#6-publish-to-cloudflare) of this guide.
+2. Create one of the keys, or both.
+3. Store them in Cloudflare. Each command asks for the value; set only the ones you have:
+
+   ```bash
+   npx wrangler secret put GEMINI_API_KEY
+   npx wrangler secret put NVIDIA_API_KEY
+   npx wrangler secret put CODIGO
+   ```
+
+4. Open your copy, go to the Coach and type the `CODIGO` you made up.
+
+Do not publish the keys or push them to GitHub. What you send to the AI reaches Google or NVIDIA: read their terms before using sensitive data.
+
 ## Sign in with Google and automatic backup
 
 Optional. Without it the app shows nothing about accounts. It needs the published app with its `CODIGO`.

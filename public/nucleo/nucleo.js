@@ -51,6 +51,8 @@ export const anotarCuenta = (cambio) => { try { localStorage.setItem(CUENTA, JSO
 export const hayAcceso = () => Boolean(S.codigo || leerCuenta().sesion);
 // La IA pide además el código, salvo en la cuenta principal
 export const hayIA = () => { const c = leerCuenta(); return Boolean(S.codigo || (c.sesion && c.ia)); };
+export const GUIA_IA = 'https://github.com/dajaramilc/palanca/blob/main/docs/instalacion.md#activar-la-ia-con-tu-propia-llave';
+export const avisoIA = () => `<p>Para usar la IA necesitas la API de un modelo de lenguaje (LLM). Te sugerimos la de <b>Gemini</b> o la de <b>NVIDIA</b>: las dos tienen nivel gratuito. Se pone en tu propia copia de Palanca.</p><a class="boton" href="${GUIA_IA}" target="_blank" rel="noopener">Ver detalles en GitHub</a>`;
 
 /* ---------- Registro ---------- */
 // vistas: { nombre: { html(datos), pie?(datos), al?(datos), menu?: false, lugar?: 'escena', material?(datos): color del disco } } · acciones: data-a · formularios: data-f · cambios: data-c · entradas: data-e

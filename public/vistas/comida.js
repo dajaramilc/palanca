@@ -1,5 +1,5 @@
 // Nutrición, el día: semana, avance, macros, comidas, agua y ayuno. Aquí también se registra lo que comes (foto, texto, búsqueda, código de barras, etiqueta, repetir y solo macros).
-import { S, $, ui, esc, num, fecha, plural, registrar, cabecera, pintar, guardar, abrir, volver, cerrar, avisar, api, vista, hayIA } from '../nucleo/nucleo.js';
+import { S, $, ui, esc, num, fecha, plural, registrar, cabecera, pintar, guardar, abrir, volver, cerrar, avisar, api, vista, hayIA, avisoIA } from '../nucleo/nucleo.js';
 import { voltear } from '../nucleo/movimiento.js';
 import { icono } from '../nucleo/dibujos.js';
 import { cadaLatido } from '../nucleo/tiempo.js';
@@ -212,7 +212,7 @@ function hojaCaminos() {
   const r = flujo(), ia = hayIA();
   return `<p class="tenue">${cuando(r.dia) ? `${cuando(r.dia)}, ` : ''}${largo(r.dia)}.</p><ul class="caminos">${CAMINOS.map(([k, i, t, s, usaIA]) => `<li data-k="${k}"><button class="camino toca" data-a="comCamino" data-x="${k}">${icono(i)}<span class="cuerpo-item"><b>${t}</b><span class="tenue chico">${s}${usaIA && !ia ? '. Necesita activar la IA' : ''}</span></span>${icono('sigue')}</button></li>`).join('')}</ul>`;
 }
-const sinIA = () => `<div class="nota pila"><p>Esto usa la IA y todavía no está activa. Se activa en Perfil y ajustes, con un código de acceso.</p><button class="boton claro" data-a="ir" data-x="ajustes">${icono('perfil')}Abrir Perfil y ajustes</button></div>
+const sinIA = () => `<div class="nota pila">${avisoIA()}<button class="enlace" data-a="ir" data-x="ajustes">Ya tengo un código de acceso</button></div>
   <div class="pila"><p class="tenue">Mientras tanto puedes hacerlo de otra forma:</p><div class="opciones"><button class="ficha" data-a="comCamino" data-x="buscar">${icono('buscar')}Buscar</button><button class="ficha" data-a="comCamino" data-x="codigo">${icono('codigo')}Código de barras</button><button class="ficha" data-a="comCamino" data-x="macros">${icono('editar')}Solo macros</button></div></div>`;
 const AVISO_IA = '<p class="nota">La foto y lo que escribas se envían a Gemini, la IA de Google, pasando por el servidor de Palanca. Si Gemini no responde, pueden llegar a NVIDIA. En el nivel gratuito, Google puede usarlos para mejorar sus productos y puede haber revisión humana. Evita fotos con caras o datos personales.</p>';
 const errorIA = (o, donde) => `<div class="nota pila" role="status"><p><b>No pude terminar.</b> ${esc(o.error)}</p>${hayIA() ? `<button class="boton claro" data-a="comAnalizar" data-x="${donde}">${icono('girar')}Intentar otra vez</button>` : ''}${o.modo === 'foto' ? '<button class="enlace" data-a="comATexto">Describirlo con texto</button>' : ''}</div>`;

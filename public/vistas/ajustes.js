@@ -1,5 +1,5 @@
 // Perfil y ajustes: nueve grupos, cada uno en su hoja, para no hacer una lista infinita. Copias, importación y notificaciones viven aquí.
-import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, volver, entregar, api, esc, num, plural, fecha, hayIA } from '../nucleo/nucleo.js';
+import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, volver, entregar, api, esc, num, plural, fecha, hayIA, avisoIA } from '../nucleo/nucleo.js';
 import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, EQUIPO, FAMILIAS, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
 import { clave, estadoInicial } from '../logica/logica.js';
@@ -101,7 +101,7 @@ function coach() {
   if (ui.ajCoachOcupado) bloque = '<p class="nota" role="status">Comprobando el código.</p>';
   else if (!S.codigo && hayIA()) bloque = '<p class="nota" role="status">El coach responde con tu cuenta de Google.</p>';
   else if (S.codigo) bloque = '<p class="nota" role="status">El coach responde en este teléfono.</p><button type="button" class="enlace rojo" data-a="ajCoachQuitar" data-seguro="Toca otra vez para quitar el código">Quitar el código</button>';
-  else bloque = '<p class="tenue">El coach usa IA y funciona con un código de acceso, que te da quien publicó esta app. Lo demás funciona sin él.</p><form class="pila" data-f="ajCoach"><label class="campo" for="aj-codigo">Código de acceso<input class="texto" id="aj-codigo" name="codigo" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Se guarda en este teléfono.</small></label><button class="boton">Activar coach</button></form>';
+  else bloque = `${avisoIA()}<details class="pila"><summary>Ya tengo un código de acceso</summary><form class="pila" data-f="ajCoach"><label class="campo" for="aj-codigo">Código de acceso<input class="texto" id="aj-codigo" name="codigo" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Se guarda en este teléfono.</small></label><button class="boton claro">Activar coach</button></form></details>`;
   return `${bloque}<h3>Compartir</h3><div class="pila">${interruptor('compartir', 'El coach puede ver mis medidas y mi comida', 'Estatura, edad, peso, cintura y último escaneo.')}</div>`;
 }
 

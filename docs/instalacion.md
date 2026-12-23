@@ -153,6 +153,29 @@ Android, con [Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.
 
 Los textos de los menús cambian un poco según la versión.
 
+## Activar la IA con tu propia llave
+
+El coach, el ajuste del entreno, la comida por foto o texto y la valoración del escaneo necesitan la API de un modelo de lenguaje (LLM). La llave va en el servidor de tu propia copia de Palanca, nunca en el teléfono. En app.palanca.workers.dev no se puede poner otra llave.
+
+| API | Llave | Qué tener en cuenta |
+|---|---|---|
+| Gemini, de Google (sugerida) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Nivel gratuito con límites por día. Es la que mejor busca en los apuntes y los alimentos. |
+| NVIDIA | [build.nvidia.com](https://build.nvidia.com) | Acceso gratuito con límites. Sirve sola o como respaldo de Gemini. A veces no acepta fotos. |
+
+1. Publica tu copia con los pasos [1 a 3](#1-requisitos) y [6](#6-publicarla-en-cloudflare) de esta guía.
+2. Crea una de las dos llaves, o ambas.
+3. Guárdalas en Cloudflare. Cada comando te pide el valor; pon solo las que tengas:
+
+   ```bash
+   npx wrangler secret put GEMINI_API_KEY
+   npx wrangler secret put NVIDIA_API_KEY
+   npx wrangler secret put CODIGO
+   ```
+
+4. Abre tu copia, entra al Coach y escribe el `CODIGO` que inventaste.
+
+No publiques las llaves ni las subas a GitHub. Lo que envías a la IA llega a Google o a NVIDIA: lee sus condiciones antes de usar datos sensibles.
+
 ## Entrar con Google y copia automática
 
 Es opcional. Sin configurarlo, la app no muestra nada de cuentas. Necesita la app publicada con su `CODIGO`.

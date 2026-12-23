@@ -16,12 +16,14 @@ const pedir = (llave, ruta, cuerpo, ms) => fetch(`${BASE}/${ruta}`, {
 const pieza = (t) => ({ content: { parts: [{ text: t }] }, output_dimensionality: DIMENSIONES });
 
 export async function vectorizar(llave, texto, ms = 6000) {
+  if (!llave) throw new Error('vector sin llave');
   const r = await pedir(llave, `${MODELO_VECTOR}:embedContent`, pieza(texto), ms);
   if (!r.ok) throw Object.assign(new Error(`vector ${r.status}`), { estado: r.status });
   return (await r.json()).embedding.values;
 }
 // Varios textos en una sola llamada, en el mismo orden
 export async function vectorizarVarios(llave, textos, ms = 8000) {
+  if (!llave) throw new Error('vectores sin llave');
   const r = await pedir(llave, `${MODELO_VECTOR}:batchEmbedContents`, { requests: textos.map((t) => ({ model: `models/${MODELO_VECTOR}`, ...pieza(t) })) }, ms);
   if (!r.ok) throw Object.assign(new Error(`vectores ${r.status}`), { estado: r.status });
   return (await r.json()).embeddings.map((e) => e.values);
@@ -32,8 +34,9 @@ export async function vectorizarVarios(llave, textos, ms = 8000) {
 export async function generar(llave, { sistema, mensajes, esquema, pensar = 'low', tope = 58000, respaldo }) {
   const fin = Date.now() + tope;
   let estado = 0;
-  if (tope < 20000) respaldo = undefined; // no alcanza para dos servicios
-  for (const [modelo, espera] of mensajes.some((m) => m.fotos?.length) ? CON_FOTO : MODELOS) {
+  if (llave && tope < 20000) respaldo = undefined; // no alcanza para dos servicios
+  // Sin llave de Gemini responde NVIDIA directamente
+  for (const [modelo, espera] of !llave ? [] : mensajes.some((m) => m.fotos?.length) ? CON_FOTO : MODELOS) {
     const queda = fin - Date.now();
     if (queda < (respaldo ? 12000 : 2500)) break; // deja tiempo para el respaldo
     try {
