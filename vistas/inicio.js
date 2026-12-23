@@ -210,12 +210,13 @@ function terminar() {
 // Lo primero que se ve en un teléfono nuevo: entrar con Google. Al volver con la sesión, cuenta.js trae la copia y sigue
 function entrada() {
   const c = cuenta(), espera = c.sesion ? 'Buscando tu copia.' : !c.disponible && comprobando() ? 'Un momento.' : '';
-  return `<header class="cabecera"><div><h1>Tu cuenta</h1></div></header>
-    <section class="placa densa" data-k="cuenta"><h2>Guarda tu progreso</h2>
+  return `<header class="cabecera"><div><h1>Palanca</h1><p>Tu entrenador de calistenia</p></div></header>
+    <section class="placa densa" data-k="cuenta"><p>Planea tus entrenos, sube de nivel en cada ejercicio y lleva tus medidas y tu nutrición.</p>
+      <h2>Guarda tu progreso</h2>
       <p>Tus entrenos, medidas y comidas se copian solos y vuelven si cambias de teléfono. Las fotos se quedan en este.</p>
-      ${espera ? `<p class="nota" role="status">${espera}</p><button type="button" class="enlace" data-a="cuentaSin">Seguir sin esperar</button>` : `<div class="pila">${bloqueEntrar(true)}</div>`}</section>
-    <p class="tenue chico">Al continuar aceptas los términos de uso y la política de privacidad.</p>
-    <p class="legales tenue chico"><a href="privacidad.html">Política de privacidad</a><a href="terminos.html">Términos de uso</a></p>`;
+      ${espera ? `<p class="nota" role="status">${espera}</p><button type="button" class="enlace" data-a="cuentaSin">Seguir sin esperar</button>` : `<div class="pila">${bloqueEntrar(true)}</div>`}
+      <p class="tenue chico">Al continuar aceptas los términos de uso y la política de privacidad.</p>
+    <p class="legales tenue chico"><a href="privacidad.html">Política de privacidad</a><a href="terminos.html">Términos de uso</a></p></section>`;
 }
 
 registrar({
