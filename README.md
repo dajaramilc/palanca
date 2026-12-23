@@ -191,8 +191,8 @@ Your workouts, measurements and photos stay on the phone (localStorage and Index
 | "Measure on the phone only" scan | Nothing. |
 | Logging food with a photo, text or label | The photos you choose, what you type and your code. |
 | Reading a barcode | The barcode number, to Open Food Facts. |
-| Signing in with Google (optional) | You go to Google, which returns your email and an identifier to your Worker. The backup (profile, workouts, weights, measurements, meals, notes and chat; no photos or code) stays in your Cloudflare account until you delete it. |
-| Turning on notifications | To your Worker: the phone's subscription, chosen days and times, time zone, date of your last activity and meal, streak length, pause dates and your code. Stored in your Cloudflare account. The notification text travels encrypted through Apple's, Google's, Mozilla's or Microsoft's push service. |
+| Signing in with Google (optional) | You go to Google, which returns your email and an identifier to your Worker. The backup (profile, workouts, weights, measurements, meals, notes and chat; no photos or code) stays in your Cloudflare account until you delete it. Anyone can sign in with Google and each person gets separate storage; as the administrator you could read that data. |
+| Turning on notifications | To your Worker: the phone's subscription, chosen days and times, time zone, date of your last activity and meal, streak length and pause dates. Stored in your Cloudflare account. The notification text travels encrypted through Apple's, Google's, Mozilla's or Microsoft's push service. |
 
 Whatever is sent goes through your Worker to Google. If you set `NVIDIA_API_KEY` (optional), the coach, workout adjustments, food logging and the body scan fall back to NVIDIA when Gemini does not respond. On the [Gemini free tier](https://aistudio.google.com/docs/terms), Google may use it to improve its products and human reviewers may read it; Google asks you not to send sensitive or personal information. The same terms require users to be 18 or older and treat the European Economic Area, Switzerland and the UK differently: read them before publishing your copy.
 

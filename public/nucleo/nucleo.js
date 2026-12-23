@@ -49,6 +49,8 @@ export const leerCuenta = () => { try { return JSON.parse(localStorage.getItem(C
 export const anotarCuenta = (cambio) => { try { localStorage.setItem(CUENTA, JSON.stringify({ ...leerCuenta(), ...cambio })); } catch { /* sin espacio: se vuelve a preguntar */ } };
 // Hay con qué pedirle cosas al servidor: el código de acceso o la sesión de Google
 export const hayAcceso = () => Boolean(S.codigo || leerCuenta().sesion);
+// La IA pide además el código, salvo en la cuenta principal
+export const hayIA = () => { const c = leerCuenta(); return Boolean(S.codigo || (c.sesion && c.ia)); };
 
 /* ---------- Registro ---------- */
 // vistas: { nombre: { html(datos), pie?(datos), al?(datos), menu?: false, lugar?: 'escena', material?(datos): color del disco } } · acciones: data-a · formularios: data-f · cambios: data-c · entradas: data-e

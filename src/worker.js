@@ -3,6 +3,7 @@ import { json, mismoCodigo, propio, leerTexto } from './comun.js';
 import { coach, ajustar, APUNTES } from './coach.js';
 import { escaneo } from './escaneo.js';
 import { comida } from './comida.js';
+import { casa } from './cuenta.js';
 export { Avisos } from './avisos.js';
 export { Cuenta } from './cuenta.js';
 
@@ -14,28 +15,36 @@ const FALLAS = {
   504: 'Gemini tardó demasiado. Intenta otra vez.',
 };
 
-// La cuenta y la copia las atiende su Durable Object: uno solo
-const cuenta = (env) => env.CUENTA.get(env.CUENTA.idFromName('yo'));
+const cuenta = (env, nombre) => env.CUENTA.get(env.CUENTA.idFromName(nombre));
 
-// La sesión de Google vale en lugar del código
-async function conSesion(env, req) {
+// De quién es la sesión de Google: 'yo' (la cuenta principal), 'u:…' (las demás) o '' si no hay
+async function sesionDe(env, req) {
   const cookie = req.headers.get('cookie') || '';
-  if (!cookie.includes('__Host-sesion=')) return false;
-  return (await cuenta(env).fetch(new Request(new URL('/_sesion', req.url), { headers: { cookie } }))).ok;
+  if (!cookie.includes('__Host-sesion=')) return '';
+  const nombre = casa(req);
+  return (await cuenta(env, nombre).fetch(new Request(new URL('/_sesion', req.url), { headers: { cookie } }))).ok ? nombre : '';
 }
 
 export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    if (/^\/api\/(cuenta(\/(entrar|vuelta|canjear|salir))?|copia)$/.test(pathname)) return cuenta(env).fetch(req);
-    if (!env.CODIGO || !(await mismoCodigo(req.headers.get('x-codigo') || '', env.CODIGO))) {
-      if (!(await conSesion(env, req))) return json({ error: 'El código de acceso no coincide.' }, 401);
+    if (/^\/api\/cuenta\/(entrar|vuelta|canjear)$/.test(pathname)) return cuenta(env, 'yo').fetch(req);
+    if (/^\/api\/(cuenta(\/salir)?|copia)$/.test(pathname)) return cuenta(env, casa(req)).fetch(req);
+    const dado = req.headers.get('x-codigo') || '', conCodigo = Boolean(env.CODIGO) && (await mismoCodigo(dado, env.CODIGO));
+    const quien = await sesionDe(env, req);
+    if (!conCodigo) {
+      if (!quien) return json({ error: 'El código de acceso no coincide.' }, 401);
       if (req.method !== 'GET' && !propio(req)) return json({ error: 'Haz esa petición desde la app.' }, 403);
     }
+    // Las notificaciones de cada persona van en su Durable Object. Sin Google configurado hay una sola persona: la del código
+    if (/^\/api\/avisos(-prueba|-quitar|-vista)?$/.test(pathname)) {
+      if (!quien && env.GOOGLE_CLIENT_ID) return json({ error: 'Entra con Google para usar las notificaciones.' }, 403);
+      return env.AVISOS.get(env.AVISOS.idFromName(quien || 'yo')).fetch(req);
+    }
+    // La IA gasta el cupo de quien publicó la app: solo con el código o en la cuenta principal
+    if (!conCodigo && quien !== 'yo') return json({ error: dado ? 'El código de acceso no coincide.' : 'La IA no está activa en tu cuenta. Se activa con un código de acceso.' }, 403);
     if (pathname === '/api/estado') return json({ ok: true, apuntes: APUNTES });
-    // Las rutas de notificaciones las atiende su Durable Object: uno solo
-    if (/^\/api\/avisos(-prueba|-quitar|-vista)?$/.test(pathname)) return env.AVISOS.get(env.AVISOS.idFromName('yo')).fetch(req);
     const nombre = pathname.slice(5), ruta = Object.hasOwn(RUTAS, nombre) && RUTAS[nombre];
     if (!ruta || req.method !== 'POST') return json({ error: 'Ruta no válida.' }, 404);
     let cuerpo;

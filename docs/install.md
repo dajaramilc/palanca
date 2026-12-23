@@ -157,7 +157,7 @@ Menu labels vary a little between versions.
 
 Optional. Without it the app shows nothing about accounts. It needs the published app with its `CODIGO`.
 
-1. Open [Google Auth Platform › Clients](https://console.developers.google.com/auth/clients), create or pick a project and fill in the app branding if asked. Under Audience choose External and add yourself as a test user (or publish it: only `openid email` is requested).
+1. Open [Google Auth Platform › Clients](https://console.developers.google.com/auth/clients), create or pick a project and fill in the app branding if asked. Under Audience choose External and publish it so anyone can sign in (only `openid email` is requested), or leave it in testing and add by hand who can sign in.
 2. Create client, type Web application.
 3. Under Authorized redirect URIs enter your address followed by `/api/cuenta/vuelta`, with no trailing slash:
 
@@ -167,7 +167,8 @@ Optional. Without it the app shows nothing about accounts. It needs the publishe
 
    To test on your computer also add `http://localhost:8787/api/cuenta/vuelta`. No JavaScript origins are needed.
 4. Put the client ID (ends in `.apps.googleusercontent.com`) in `GOOGLE_CLIENT_ID`, under `vars` in `wrangler.jsonc`, then `npm run deploy`. It is public. The client secret is not used: do not copy it.
-5. On the phone, open the app and tap «Continuar con Google» (or Perfil y ajustes, Cuenta). The first time it asks for your `CODIGO`: that links the app to your account and no other can sign in (after 10 wrong codes in an hour you have to wait).
+5. On the phone, open the app and tap «Continuar con Google» (or Perfil y ajustes, Cuenta). No code is needed. Each person who signs in gets a separate backup and separate notifications.
+6. AI spends your quota, so it only answers with the `CODIGO` (typed in the Coach) or on the main account: the first one to sign in from a phone where the code is already active.
 
 On an iPhone with the installed app, Google opens on top and ends on a page with a 6-digit number: close it, go back to Palanca and type it. It lasts 5 minutes and 5 attempts. Give it to nobody: whoever has it, plus the link you used, can reach your backup. If you got to Google through a link someone sent you, close the page.
 
@@ -180,7 +181,7 @@ What the backup does:
 - «Borrar la copia de la nube» (delete the cloud backup) pauses the backup on all your phones until you tap «Copiar ahora».
 - Before replacing data on the phone it keeps a local copy so you can undo.
 - It never includes the code or photos: for photos keep using Tus datos, Descargar copia.
-- To switch Google accounts you have to delete the `Cuenta` Durable Object in Cloudflare: there is no button.
+- If a different account signs in on a phone, the app does not mix data: it asks to erase what is there first.
 
 ## Notifications
 

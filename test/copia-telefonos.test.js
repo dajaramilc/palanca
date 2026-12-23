@@ -17,7 +17,7 @@ globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
 globalThis.requestAnimationFrame = () => {};
 globalThis.location = { href: `${ORIGEN}/`, search: '', assign: (u) => { asignada = u; } };
 globalThis.history = { replaceState() {} };
-const worker = { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ toJSON: () => ({ endpoint: 'https://web.push.apple.com/a' }), options: {} }) } }), addEventListener() {}, startMessages() {} };
+const worker = { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ toJSON: () => ({ endpoint: 'https://web.push.apple.com/a' }), options: {}, unsubscribe: async () => true }) } }), addEventListener() {}, startMessages() {} };
 Object.defineProperty(globalThis, 'navigator', { value: { userAgent: '', platform: '', serviceWorker: worker }, configurable: true });
 globalThis.Notification = { permission: 'granted' };
 globalThis.PushManager = function () {};
@@ -176,14 +176,33 @@ test('un teléfono con el reloj adelantado no gana los choques con datos viejos'
 });
 
 /* ---------- Entrar ---------- */
-test('un código viejo guardado se limpia y el campo del código vuelve a verse', async () => {
+test('entrar no pide código', async () => {
   mundo();
-  actual = { mapa: new Map([['palanca.v1', JSON.stringify({ ...estado(), codigo: 'viejo' })], ['palanca.cuenta', JSON.stringify({ disponible: true })]]), cookie: {} };
+  actual = { mapa: new Map([['palanca.v1', JSON.stringify(estado())], ['palanca.cuenta', JSON.stringify({ disponible: true })]]), cookie: {} };
   usar(actual);
-  assert.doesNotMatch(C.bloqueEntrar(), /cuenta-codigo/);
+  assert.doesNotMatch(C.bloqueEntrar(), /código/i);
+  asignada = '';
   await N.accion('cuentaEntrar');
-  assert.equal(N.S.codigo, '');
-  assert.match(C.bloqueEntrar(), /cuenta-codigo/);
+  assert.match(asignada, /^https:\/\/accounts\.google\.com\//);
+});
+
+test('si en el teléfono entra otra persona, los datos no se mezclan', async () => {
+  mundo();
+  const a = await telefono(estado({ sesiones: [sesion(1), sesion(2)] }));
+  usar(a); await C.consultar(); await C.sincronizar();
+  assert.equal(cuenta(a).de, 'diego@example.com');
+  // Ana entra en ese mismo teléfono
+  const [k, v] = (await servidor.sesionNueva({ sub: '222', codigo: '', cambio: { email: 'ana@example.com' } })).split('=');
+  a.cookie[k] = v;
+  await C.consultar(); await C.sincronizar();
+  assert.equal(cuenta(a).ajena, true);
+  assert.match(C.bloqueAjena(), /ana@example\.com[\s\S]*diego@example\.com/);
+  assert.equal(await enNube(a), null); // nada de Diego llegó a la nube de Ana
+  assert.deepEqual(sesionesDe(N.S), [1, 2]);
+  // El botón de borrar y cambiar pinta pantallas: se prueba en el navegador
+  // Diego vuelve a entrar en otro y su copia sigue intacta
+  const b = await telefono(); await copiar(b);
+  assert.deepEqual(sesionesDe(N.S), [1, 2]);
 });
 
 test('app instalada: guarda el canje aparte, pide el número y con él queda dentro', async (t) => {

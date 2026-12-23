@@ -191,8 +191,8 @@ Tus entrenos, medidas y fotos viven en el teléfono (localStorage e IndexedDB). 
 | Escaneo «solo medir en el teléfono» | Nada. |
 | Registrar comida con foto, texto o etiqueta | Las fotos que elijas, lo que escribas y tu código. |
 | Leer un código de barras | El número del código, a Open Food Facts. |
-| Entrar con Google (opcional) | Vas a Google, que devuelve a tu Worker tu correo y un identificador. La copia (perfil, entrenos, pesos, medidas, comidas, notas y chat; sin fotos ni código) se guarda en tu cuenta de Cloudflare hasta que la borres. |
-| Activar las notificaciones | A tu Worker: la suscripción del teléfono, los días y horas elegidos, la zona horaria, la fecha de la última actividad y comida, los días de racha, las fechas de pausa y tu código. Se guardan en tu cuenta de Cloudflare. El texto del aviso viaja cifrado por el servicio de Apple, Google, Mozilla o Microsoft. |
+| Entrar con Google (opcional) | Vas a Google, que devuelve a tu Worker tu correo y un identificador. La copia (perfil, entrenos, pesos, medidas, comidas, notas y chat; sin fotos ni código) se guarda en tu cuenta de Cloudflare hasta que la borres. Puede entrar cualquier persona con Google y cada una tiene su espacio aparte; tú, como administrador, podrías ver esos datos. |
+| Activar las notificaciones | A tu Worker: la suscripción del teléfono, los días y horas elegidos, la zona horaria, la fecha de la última actividad y comida, los días de racha y las fechas de pausa. Se guardan en tu cuenta de Cloudflare. El texto del aviso viaja cifrado por el servicio de Apple, Google, Mozilla o Microsoft. |
 
 Lo que se envía pasa por tu Worker y llega a Google. Si configuras `NVIDIA_API_KEY` (opcional), el coach, los ajustes, la comida y el escaneo usan NVIDIA cuando Gemini no responde. En el [nivel gratuito de Gemini](https://aistudio.google.com/docs/terms), Google puede usarlo para mejorar sus productos y puede haber revisión humana; pide no enviar información sensible o personal. Los mismos términos exigen ser mayor de 18 años y tratan distinto el Espacio Económico Europeo, Suiza y el Reino Unido: léelos antes de publicar tu copia.
 

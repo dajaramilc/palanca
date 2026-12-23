@@ -1,6 +1,7 @@
 // Entrar con Google y copia automática. Los datos siguen viviendo en el teléfono: esto solo los copia y los trae.
 import { S, $, vista, registrar, api, poner, pintar, ir, abrir, volver, cerrar, avisar, esc, fecha, plural, leerCuenta, anotarCuenta } from './nucleo.js';
 import { paraCopia, vacio, huella, indice, estable, unir, decidir } from '../logica/copia.js';
+import { estadoInicial } from '../logica/logica.js';
 import { desactivar } from './avisos.js';
 
 const ANTES = 'palanca.antes'; // lo que había antes de traer algo de la nube
@@ -9,9 +10,7 @@ const CANJE = 'palanca.canje'; // secreto para confirmar el número de Google; v
 const TITULO_CANJE = 'Confirma que eres tú';
 const ESPERA = 5000;
 const RESULTADOS = {
-  entraste: 'Entraste con Google. Tu copia se guarda sola.',
-  otra: 'Esa cuenta de Google no es la de esta app. No se guardó nada.',
-  codigo: 'Para enlazar la cuenta la primera vez hace falta el código de acceso correcto.',
+  entraste: 'Entraste con Google.',
   vencido: 'El inicio de sesión venció. Intenta otra vez.',
   cancelado: 'No entraste con Google.',
   token: 'Google no confirmó tu cuenta. Intenta otra vez.',
@@ -24,12 +23,9 @@ const canje = () => { try { const c = JSON.parse(localStorage.getItem(CANJE)); r
 const esperaNumero = () => !leerCuenta().sesion && Boolean(canje());
 const formaNumero = () => `<form class="pila" data-f="cuentaCanjear"><label class="campo">Número de 6 dígitos<input class="texto num" name="numero" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><small>Es el que te mostró la página al volver de Google. Si no viste ninguno, toca Cancelar.</small></label><button class="boton">Confirmar</button><button type="button" class="enlace" data-a="cuentaCancelar">Cancelar</button></form>`;
 
-// El código escrito al enlazar no se guarda: con la sesión ya no hace falta
 export function bloqueEntrar(sinCuenta = false) {
   if (esperaNumero()) return formaNumero();
-  const c = leerCuenta();
-  return `${c.vinculada || S.codigo ? '' : '<label class="campo" for="cuenta-codigo">Código de acceso<input class="texto" id="cuenta-codigo" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Solo se pide la primera vez, para enlazar tu cuenta.</small></label>'}
-    <button type="button" class="boton" data-a="cuentaEntrar">Continuar con Google</button>
+  return `<button type="button" class="boton" data-a="cuentaEntrar">Continuar con Google</button>
     ${sinCuenta ? '<button type="button" class="enlace" data-a="cuentaSin">Seguir sin cuenta</button>' : ''}`;
 }
 
@@ -54,11 +50,21 @@ export async function consultar() {
     const r = await fetch(new URL('api/cuenta', document.baseURI), { signal: AbortSignal.timeout(10000) });
     const j = await r.json();
     if (!r.ok || typeof j.disponible !== 'boolean') return;
-    anotarCuenta({ disponible: j.disponible, sesion: Boolean(j.sesion), vinculada: Boolean(j.vinculada), correo: j.correo || '' });
+    // de: a qué cuenta pertenecen los datos de este teléfono. Si entra otra, no se mezclan
+    const { de } = leerCuenta(), otra = Boolean(j.sesion && de && de !== j.correo), ajena = otra && !vacio(S);
+    if (otra) olvidar();
+    anotarCuenta({ disponible: j.disponible, sesion: Boolean(j.sesion), ia: Boolean(j.ia), correo: j.correo || '', ajena, ...(j.sesion && !ajena && { de: j.correo }) });
     if (j.sesion) localStorage.removeItem(CANJE);
     redibujar();
   } catch { /* sin conexión o sin servidor */ }
 }
+
+const TITULO_AJENA = 'Estos datos son de otra cuenta';
+export const bloqueAjena = () => { const c = leerCuenta(); return `<p>Entraste como <b>${esc(c.correo)}</b>, pero lo guardado en este teléfono es de <b>${esc(c.de)}</b>. Para no mezclarlos, la copia y las notificaciones están en pausa.</p>
+  <button type="button" class="boton rojo" data-a="cuentaCambiar" data-seguro="Toca otra vez para borrar">Borrar este teléfono y usar mi cuenta</button>
+  <p class="tenue chico">Borra de aquí los entrenos, medidas y fotos de ${esc(c.de)}. Lo que ya copió a su cuenta sigue allá.</p>
+  <button type="button" class="enlace" data-a="cuentaSalir">Cerrar sesión</button>`; };
+function mostrarAjena() { if (leerCuenta().ajena) abrir(TITULO_AJENA, bloqueAjena); }
 
 // Cambia los datos del teléfono por otros, guardando antes los de ahora para poder deshacer
 function aplicar(datos) {
@@ -87,7 +93,7 @@ async function subir(base, datos, modificado, explicita) {
 
 async function unaVez() {
   const c = leerCuenta();
-  if (!c.sesion || c.pausada || S.activa) return; // con un entreno en marcha no se mueve nada
+  if (!c.sesion || c.pausada || c.ajena || S.activa) return; // con un entreno en marcha no se mueve nada
   const meta = await api('copia?meta=1', undefined, 15000), { rev, borrada } = meta;
   const explicita = Boolean(c.explicita || c.directo);
   // La nube se borró desde otro teléfono: este no la vuelve a llenar solo
@@ -134,7 +140,7 @@ export const sincronizar = () => enFila().then(redibujar, (e) => console.warn('N
 // Anota cuándo cambió algo por última vez, para saber qué lado es más nuevo si chocan
 function marcar() {
   const c = leerCuenta();
-  if (!c.sesion) return;
+  if (!c.sesion || c.ajena) return;
   const ahora = huella(paraCopia(S)), previa = c.vista || c.huella;
   if (ahora !== previa) anotarCuenta({ vista: ahora, ...(previa && { modificado: Date.now() }) });
 }
@@ -162,7 +168,7 @@ export function iniciarCuenta() {
     preguntando = false;
     if (leerCuenta().disponible === undefined && vista === 'entrada') ir(S.perfil ? 'hoy' : 'inicio', null, 'cuelga'); // sin internet: se pide la próxima vez
     redibujar();
-  }).then(sincronizar).then(() => { pasarEntrada(); mostrarNumero(); });
+  }).then(sincronizar).then(() => { pasarEntrada(); mostrarNumero(); mostrarAjena(); });
 }
 
 export async function canjear(numero) {
@@ -179,11 +185,12 @@ export async function canjear(numero) {
   avisar(RESULTADOS.entraste);
   await sincronizar();
   pasarEntrada();
+  mostrarAjena();
 }
 
 // Olvida todo lo de la copia en este teléfono
 export function olvidar() {
-  anotarCuenta({ sesion: false, correo: '', rev: undefined, huella: undefined, vista: undefined, modificado: undefined, ultima: undefined, pausada: false, explicita: false, directo: false });
+  anotarCuenta({ sesion: false, correo: '', rev: undefined, huella: undefined, vista: undefined, modificado: undefined, ultima: undefined, pausada: false, explicita: false, directo: false, ajena: false, ia: false });
   for (const k of [ANTES, INDICE, CANJE]) localStorage.removeItem(k);
 }
 
@@ -196,9 +203,9 @@ export const ultimaCopia = () => {
   return c.ultima ? `Última copia: ${esc(fecha(c.ultima, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}.` : 'Todavía no hay copia.';
 };
 
-// Cierra la sesión aquí y en el servidor. Las notificaciones sin código dependen de ella
+// Cierra la sesión aquí y en el servidor. Las notificaciones son de la cuenta, así que también se apagan
 export async function salir() {
-  if (!S.codigo) await desactivar();
+  await desactivar();
   await libre();
   await api('cuenta/salir', {}, 15000);
   olvidar();
@@ -220,11 +227,9 @@ registrar({
   acciones: {
     cuentaEntrar: () => hacer(async () => {
       if (entrando) return;
-      const codigo = $('#cuenta-codigo')?.value.trim() || '';
-      if ($('#cuenta-codigo') && !codigo) return avisar('Escribe el código de acceso.');
       entrando = true;
       try {
-        const r = await api('cuenta/entrar', { codigo }, 15000);
+        const r = await api('cuenta/entrar', {}, 15000);
         localStorage.setItem(CANJE, JSON.stringify({ canje: r.canje, vence: Date.now() + 10 * 60e3 }));
         location.assign(r.url);
         setTimeout(mostrarNumero, 3000); // con la app instalada Google se abre encima y esta pantalla sigue aquí
@@ -260,7 +265,20 @@ registrar({
       sincronizar();
       avisar('Volví a lo que tenías antes.');
     }),
-    cuentaSalir: () => hacer(async () => { await salir(); avisar('Cerraste la sesión. Tus datos siguen en este teléfono.'); }),
+    cuentaSalir: () => hacer(async () => { const hoja = leerCuenta().ajena; await salir(); if (hoja) cerrar(); avisar('Cerraste la sesión. Tus datos siguen en este teléfono.'); }),
+    cuentaCambiar: () => hacer(async () => {
+      await libre();
+      await window.palancaFotos?.borrarFotos?.();
+      await desactivar();
+      localStorage.removeItem('palanca.avisos');
+      olvidar();
+      poner(estadoInicial());
+      cerrar();
+      ir('inicio');
+      await consultar();
+      await sincronizar();
+      avisar('Listo. Este teléfono ya usa tu cuenta.');
+    }),
     cuentaBorrarNube: () => hacer(async () => {
       await libre();
       const r = await api('copia', {}, 30000, 'DELETE');

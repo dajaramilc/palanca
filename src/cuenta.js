@@ -1,5 +1,6 @@
 // Entrar con Google (OpenID Connect por redirección, sin secreto de cliente) y la copia en la nube.
-// Un solo Durable Object guarda la cuenta enlazada, las sesiones y las últimas versiones de la copia.
+// Hay un Durable Object por persona, con su correo, sus sesiones y las últimas versiones de su copia.
+// El que se llama «yo» es la puerta (atiende los intentos de entrar de todos) y guarda la cuenta principal: la que se enlazó con el código.
 import { json, alto, mismoCodigo, propio, leerTexto, leerJson } from './comun.js';
 import { paraCopia, vacio } from '../public/logica/copia.js';
 
@@ -7,7 +8,7 @@ const AUTORIZAR = 'https://accounts.google.com/o/oauth2/v2/auth'; // de https://
 const CERTIFICADOS = 'https://www.googleapis.com/oauth2/v3/certs';
 const EMISORES = ['https://accounts.google.com', 'accounts.google.com'];
 const FLUJO = 600, SESION = 180 * 86400; // segundos
-const CANJE = 5 * 60e3, INTENTOS = 5, FALLOS_HORA = 10, FLUJOS_POR_ORIGEN = 5, MAXIMO_FLUJOS = 100;
+const CANJE = 5 * 60e3, INTENTOS = 5, FLUJOS_POR_ORIGEN = 5, MAXIMO_FLUJOS = 100;
 const MAXIMO_COPIA = 6e6, TROZO = 5e5, VERSIONES = 5; // en SQLite cada valor admite 2 MB
 const MISMO_RATO = 10 * 60e3; // cambios seguidos cuentan como una sola versión
 
@@ -18,6 +19,8 @@ const azar = () => aB64(crypto.getRandomValues(new Uint8Array(32)));
 export const resumir = async (t) => aB64(await crypto.subtle.digest('SHA-256', texto.encode(t)));
 
 export const galleta = (req, nombre) => (req.headers.get('cookie') || '').split(';').map((c) => c.trim().split('=')).find(([k]) => k === nombre)?.[1] || '';
+// Dónde vive la sesión de esta petición. Una cuenta aparte lleva su id delante en la galleta; la principal, no
+export const casa = (req) => { const id = /^([\w-]{43})\./.exec(galleta(req, '__Host-sesion'))?.[1]; return id ? `u:${id}` : 'yo'; };
 // __Host-: solo https, de este dominio exacto y para toda la app
 const ponerGalleta = (nombre, valor, segundos, sitio = 'Lax') => `${nombre}=${valor}; Path=/; Max-Age=${segundos}; HttpOnly; Secure; SameSite=${sitio}`;
 
@@ -91,7 +94,7 @@ export class Cuenta {
     const disponible = Boolean(this.env.GOOGLE_CLIENT_ID);
     if (!disponible) return json({ disponible });
     const dueno = await this.guarda.get('dueno'), hash = await this.sesion(req), sesion = Boolean(hash);
-    const r = json({ disponible, vinculada: Boolean(dueno), sesion, ...(sesion && { correo: dueno.correo }) });
+    const r = json({ disponible, vinculada: Boolean(dueno), sesion, ...(sesion && { correo: dueno.correo, ia: casa(req) === 'yo' }) });
     if (!sesion) return r;
     // Mientras se use la app, la sesión no vence: se alarga como mucho una vez al día
     const sesiones = await this.leer('sesiones', {}), hasta = Date.now() + SESION * 1000;
@@ -113,15 +116,6 @@ export class Cuenta {
     const conCodigo = Boolean(this.env.CODIGO) && (await mismoCodigo(dado, this.env.CODIGO));
     const estado = azar(), nonce = azar(), atado = azar(), canje = azar();
     const nuevo = { estado, nonce, atado: await resumir(atado), canje: await resumir(canje), origen: await resumir(req.headers.get('cf-connecting-ip') || ''), conCodigo, vence: Date.now() + FLUJO * 1000 };
-    // De aquí en adelante solo se lee y se escribe: ninguna otra petición se cuela en medio
-    if (!(await this.guarda.get('dueno'))) {
-      const fallos = (await this.leer('fallos', [])).filter((t) => t > Date.now() - 36e5);
-      if (fallos.length >= FALLOS_HORA) throw alto('Demasiados códigos equivocados. Espera una hora e intenta otra vez.', 429);
-      if (!conCodigo) {
-        await this.guarda.put('fallos', [...fallos, Date.now()]);
-        throw alto('La primera vez hace falta el código de acceso correcto para enlazar tu cuenta.', 401);
-      }
-    }
     // Cada origen guarda pocos intentos: quien pide muchos solo desaloja los suyos
     const vivos = (await this.leer('flujos', [])).filter((f) => f.vence > Date.now());
     const suyos = vivos.filter((f) => f.origen === nuevo.origen).slice(1 - FLUJOS_POR_ORIGEN), ajenos = vivos.filter((f) => f.origen !== nuevo.origen);
@@ -140,10 +134,19 @@ export class Cuenta {
     return new Response(null, { status: 303, headers });
   }
 
-  // Enlaza la cuenta si es la primera y devuelve la cookie de una sesión nueva
-  async abrirSesion({ sub, correo }) {
+  // La cuenta principal se queda en este objeto; las demás van cada una al suyo. Devuelve la cookie de la sesión nueva
+  async recibir({ sub, correo }, conCodigo) {
+    const dueno = await this.guarda.get('dueno');
+    if (dueno ? dueno.sub === sub : conCodigo) return this.abrirSesion({ sub, correo });
+    const id = await resumir(sub), suya = this.env.CUENTA.get(this.env.CUENTA.idFromName(`u:${id}`));
+    const r = await suya.fetch(new Request('https://cuenta/_abrir', { method: 'POST', body: JSON.stringify({ sub, correo, id }) }));
+    if (!r.ok) throw new Error(`abrir ${r.status}`);
+    return r.text();
+  }
+
+  async abrirSesion({ sub, correo, id }) {
     await this.guarda.put('dueno', { sub, correo });
-    const valor = azar(), hash = await resumir(valor), sesiones = Object.entries(await this.leer('sesiones', {})).filter(([, vence]) => vence > Date.now());
+    const valor = (id ? `${id}.` : '') + azar(), hash = await resumir(valor), sesiones = Object.entries(await this.leer('sesiones', {})).filter(([, vence]) => vence > Date.now());
     await this.guarda.put('sesiones', Object.fromEntries([...sesiones, [hash, Date.now() + SESION * 1000]].slice(-10)));
     return ponerGalleta('__Host-sesion', valor, SESION);
   }
@@ -161,13 +164,10 @@ export class Cuenta {
       console.log('cuenta', e.message);
       return this.volver('token');
     }
-    const dueno = await this.guarda.get('dueno');
-    if (dueno && dueno.sub !== quien.sub) return this.volver('otra');
-    if (!dueno && !flujo.conCodigo) return this.volver('codigo');
     const persona = { sub: quien.sub, correo: String(quien.email || '') };
     // Sin la cookie del intento este navegador no es el que pidió entrar: nada de sesión aquí, solo un número para llevar allá
     if ((await resumir(galleta(req, '__Host-flujo'))) !== flujo.atado) return this.pedirNumero(flujo, persona);
-    return this.volver('entraste', await this.abrirSesion(persona));
+    return this.volver('entraste', await this.recibir(persona, flujo.conCodigo));
   }
 
   async pedirNumero(flujo, persona) {
@@ -178,7 +178,7 @@ export class Cuenta {
     return paginaNumero(numero);
   }
 
-  // La app que pidió entrar cambia su secreto y el número que Diego leyó por la sesión
+  // La app que pidió entrar cambia su secreto y el número que leyó la persona por la sesión
   async canjear(req) {
     if (!propio(req)) throw alto('Confirma el número desde la app.', 403);
     const cuerpo = (await leerJson(req, 1000)) || {};
@@ -194,10 +194,8 @@ export class Cuenta {
       throw alto(`Ese número no coincide. ${quedan === 1 ? 'Te queda 1 intento' : `Te quedan ${quedan} intentos`}.`, 403);
     }
     await this.guarda.put('canjes', resto);
-    const dueno = await this.guarda.get('dueno');
-    if (dueno ? dueno.sub !== espera.persona.sub : !espera.conCodigo) throw vencido();
     const r = json({ ok: true });
-    r.headers.append('set-cookie', await this.abrirSesion(espera.persona));
+    r.headers.append('set-cookie', await this.recibir(espera.persona, espera.conCodigo));
     return r;
   }
 
@@ -273,6 +271,7 @@ export class Cuenta {
     try {
       // Solo la usa el Worker: las rutas de fuera siempre empiezan por /api/
       if (ruta === '/_sesion') return new Response(null, { status: (await this.sesion(req)) ? 204 : 401 });
+      if (ruta === '/_abrir') return new Response(await this.abrirSesion(await req.json()));
       if (ruta === '/api/cuenta' && req.method === 'GET') return await this.estado(req);
       if (ruta === '/api/copia') return await this.copia(req);
       const hacer = req.method === 'POST' && { '/api/cuenta/entrar': 'entrar', '/api/cuenta/vuelta': 'vuelta', '/api/cuenta/canjear': 'canjear', '/api/cuenta/salir': 'salir' }[ruta];

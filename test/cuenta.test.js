@@ -34,13 +34,12 @@ test('sin GOOGLE_CLIENT_ID no hay cuentas', async () => {
   assert.equal((await entrar()).status, 404);
 });
 
-test('entrar: la primera cuenta pide el código; la URL y las cookies son las correctas', async (t) => {
+test('entrar: la URL y las cookies son las correctas', async (t) => {
   conGoogle(t);
   const { mapa, pedir, entrar, cookieDe } = entorno();
-  assert.equal((await entrar({ codigo: 'malo' })).status, 401);
   assert.equal((await pedir('cuenta/entrar', { cuerpo: { codigo: 'prueba' }, origen: 'https://evil.example' })).status, 403);
   assert.equal((await pedir('cuenta/entrar', { cuerpo: 'codigo=prueba', tipo: 'text/plain' })).status, 403);
-  assert.deepEqual([...mapa.keys()], ['fallos']); // solo se cuenta el intento fallido
+  assert.equal(mapa.size, 0);
 
   const e = await entrar();
   assert.equal(e.url.origin + e.url.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
@@ -53,22 +52,16 @@ test('entrar: la primera cuenta pide el código; la URL y las cookies son las co
   const valor = cookieDe(e.sesion).split('=')[1];
   assert.ok(mapa.get('sesiones')[await resumir(valor)]);
   assert.ok(!JSON.stringify([...mapa]).includes(valor));
-  assert.deepEqual(await (await pedir('cuenta', { cookie: cookieDe(e.sesion) })).json(), { disponible: true, vinculada: true, sesion: true, correo: 'diego@example.com' });
+  assert.deepEqual(await (await pedir('cuenta', { cookie: cookieDe(e.sesion) })).json(), { disponible: true, vinculada: true, sesion: true, correo: 'diego@example.com', ia: true });
   assert.deepEqual(await (await pedir('cuenta')).json(), { disponible: true, vinculada: true, sesion: false });
   // state y nonce de un solo uso
   assert.equal((await e.volver()).headers.get('location'), '/?cuenta=vencido');
 });
 
-test('entrar: cuenta ajena, nonce repetido, otro navegador y flujo vencido no guardan nada', async (t) => {
+test('entrar: nonce repetido, otro navegador y flujo vencido no guardan nada', async (t) => {
   conGoogle(t);
   const { mapa, pedir, entrar, galletas, cookieDe } = entorno();
   const primera = await entrar();
-  const otra = await entrar({ sub: '222', cambio: { email: 'otra@example.com' } });
-  assert.equal(otra.resultado, '/?cuenta=otra');
-  assert.equal(otra.sesion, undefined);
-  assert.equal(mapa.get('dueno').sub, '111');
-  assert.equal(mapa.get('dueno').correo, 'diego@example.com');
-  assert.equal((await entrar({ codigo: '' })).resultado, '/?cuenta=entraste'); // ya enlazada: sin código
   assert.equal((await entrar({ sinCookie: true })).sesion, undefined); // otro navegador: pide el número
 
   // El mismo id_token en un intento nuevo: el nonce ya no coincide
@@ -284,11 +277,15 @@ test('canje: el sexto intento muere aunque el número sea el bueno, y vence a lo
   assert.equal(await canjear(f.canje, n2), 410);
 });
 
-test('canje: una cuenta ajena no obtiene número, y sin código no enlaza', async (t) => {
+test('canje: otra persona también entra con su número, a su propio espacio', async (t) => {
   conGoogle(t);
-  const { entrar } = entorno();
+  const { pedir, entrar, galletas, cookieDe, casas } = entorno();
   await entrar();
-  assert.equal((await entrar({ sub: '222', sinCookie: true })).resultado, '/?cuenta=otra');
+  const e = await entrar({ sub: '222', codigo: '', cambio: { email: 'ana@example.com' }, sinCookie: true });
+  const numero = /id="numero">(\d{6})</.exec(await e.respuesta.text())[1];
+  const r = await pedir('cuenta/canjear', { cuerpo: { canje: e.canje, numero } });
+  assert.equal((await (await pedir('cuenta', { cookie: cookieDe(galletas(r)['__Host-sesion']) })).json()).correo, 'ana@example.com');
+  assert.equal(casas.size, 2);
 });
 
 /* ---------- Límites del servidor ---------- */
@@ -321,15 +318,60 @@ test('tope de cuerpo: cada ruta corta a medio camino con 413', async (t) => {
   assert.ok(env);
 });
 
-test('enlazar: 10 códigos malos por hora y ya no se comprueba ninguno', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  const { pedir } = entorno();
-  const probar = async (codigo) => (await pedir('cuenta/entrar', { cuerpo: { codigo } })).status;
-  for (let i = 0; i < 10; i++) assert.equal(await probar(`malo${i}`), 401);
-  assert.equal(await probar('malo'), 429);
-  assert.equal(await probar('prueba'), 429);
-  t.mock.timers.tick(61 * 60e3);
-  assert.equal(await probar('prueba'), 200);
+test('cualquiera entra sin código y cada persona ve solo lo suyo; la principal conserva su espacio', async (t) => {
+  conGoogle(t);
+  const { pedir, entrar, sesionNueva, cookieDe, mapa, casas } = entorno();
+  const diego = await sesionNueva(), subir = (cookie, n) => pedir('copia', { metodo: 'PUT', cuerpo: { base: 0, datos: DATOS(n) }, cookie });
+  const e = await entrar({ sub: '222', codigo: '', cambio: { email: 'ana@example.com' } }), ana = cookieDe(e.sesion);
+  assert.equal(e.resultado, '/?cuenta=entraste');
+  assert.deepEqual([(await subir(diego, 3)).status, (await subir(ana, 1)).status], [200, 200]);
+  const ver = async (cookie) => (await (await pedir('copia', { cookie })).json()).datos.sesiones.length;
+  assert.deepEqual([await ver(diego), await ver(ana)], [3, 1]);
+  assert.equal(mapa.get('dueno').sub, '111');
+  assert.deepEqual(await (await pedir('cuenta', { cookie: ana })).json(), { disponible: true, vinculada: true, sesion: true, correo: 'ana@example.com', ia: false });
+  // Con el id de otra persona pero sin su secreto no se entra
+  const id = ana.split('=')[1].split('.')[0];
+  for (const falsa of [`${id}.${'a'.repeat(43)}`, ana.split('.')[1], `${'b'.repeat(43)}.${ana.split('.')[1]}`]) assert.equal((await pedir('copia', { cookie: `__Host-sesion=${falsa}` })).status, 401);
+  // Borrar o salir no toca a la otra
+  await pedir('copia', { metodo: 'DELETE', cuerpo: {}, cookie: ana });
+  await pedir('cuenta/salir', { cuerpo: {}, cookie: ana });
+  assert.equal((await pedir('copia', { cookie: ana })).status, 401);
+  assert.equal(await ver(diego), 3);
+  // La misma persona vuelve al mismo espacio
+  await entrar({ sub: '222', codigo: '' });
+  assert.equal([...casas.values()].filter((c) => c.mapa.has('dueno')).length, 2);
+});
+
+test('sin código ni cuenta principal, la primera persona tampoco se queda con la IA', async (t) => {
+  conGoogle(t);
+  const { pedir, entrar, cookieDe, mapa } = entorno();
+  const cookie = cookieDe((await entrar({ codigo: '' })).sesion);
+  assert.equal(mapa.get('dueno'), undefined);
+  assert.equal((await (await pedir('cuenta', { cookie })).json()).ia, false);
+});
+
+test('IA: las demás cuentas necesitan el código, y no pierden la sesión por no tenerlo', async (t) => {
+  conGoogle(t);
+  const { pedir, entrar, sesionNueva, cookieDe } = entorno();
+  const diego = await sesionNueva(), ana = cookieDe((await entrar({ sub: '222', codigo: '' })).sesion);
+  assert.equal((await pedir('estado', { cookie: diego })).status, 200);
+  for (const ruta of ['coach', 'ajustar', 'escaneo', 'comida']) assert.equal((await pedir(ruta, { cuerpo: {}, cookie: ana })).status, 403, ruta);
+  assert.equal((await pedir('estado', { cookie: ana })).status, 403);
+  const malo = await pedir('estado', { cookie: ana, codigo: 'malo' });
+  assert.deepEqual([malo.status, (await malo.json()).error], [403, 'El código de acceso no coincide.']);
+  assert.equal((await pedir('estado', { cookie: ana, codigo: 'prueba' })).status, 200);
+});
+
+test('notificaciones: cada cuenta va a su propio objeto, y sin sesión no hay', async (t) => {
+  conGoogle(t);
+  const { env, pedir, entrar, sesionNueva, cookieDe } = entorno(), nombres = [];
+  env.AVISOS = { idFromName: (n) => n, get: (n) => ({ fetch: async () => { nombres.push(n); return Response.json({}); } }) };
+  await pedir('avisos', { cookie: await sesionNueva() });
+  await pedir('avisos', { cookie: cookieDe((await entrar({ sub: '222', codigo: '' })).sesion), codigo: 'prueba' });
+  assert.equal((await pedir('avisos', { codigo: 'prueba' })).status, 403);
+  assert.equal(nombres.length, 2);
+  assert.equal(nombres[0], 'yo');
+  assert.match(nombres[1], /^u:[\w-]{43}$/);
 });
 
 test('enlazar: el código escrito manda sobre uno viejo guardado', async () => {

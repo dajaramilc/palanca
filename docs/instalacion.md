@@ -157,7 +157,7 @@ Los textos de los menús cambian un poco según la versión.
 
 Es opcional. Sin configurarlo, la app no muestra nada de cuentas. Necesita la app publicada con su `CODIGO`.
 
-1. Abre [Google Auth Platform › Clientes](https://console.developers.google.com/auth/clients), crea o elige un proyecto y completa la marca de la app si te lo pide. En «Público» elige externo y agrégate como usuario de prueba (o publícala: solo se pide `openid email`).
+1. Abre [Google Auth Platform › Clientes](https://console.developers.google.com/auth/clients), crea o elige un proyecto y completa la marca de la app si te lo pide. En «Público» elige externo y publícala para que entre cualquiera (solo se pide `openid email`), o deja la app en prueba y agrega a mano a quienes pueden entrar.
 2. «Crear cliente», tipo «Aplicación web».
 3. En «URI de redirección autorizados» escribe tu dirección seguida de `/api/cuenta/vuelta`, sin barra final:
 
@@ -167,7 +167,8 @@ Es opcional. Sin configurarlo, la app no muestra nada de cuentas. Necesita la ap
 
    Para probar en el computador agrega también `http://localhost:8787/api/cuenta/vuelta`. No hacen falta orígenes de JavaScript.
 4. Copia el ID de cliente (termina en `.apps.googleusercontent.com`) en `GOOGLE_CLIENT_ID`, dentro de `vars` en `wrangler.jsonc`, y publica con `npm run deploy`. Es un dato público. El secreto del cliente no se usa: no lo copies.
-5. En el teléfono, abre la app y toca «Continuar con Google» (o Perfil y ajustes, Cuenta). La primera vez pide tu `CODIGO`: así la app queda enlazada a tu cuenta y ninguna otra puede entrar (con 10 códigos equivocados en una hora, hay que esperar).
+5. En el teléfono, abre la app y toca «Continuar con Google» (o Perfil y ajustes, Cuenta). No pide código. Cada persona que entra tiene su copia y sus notificaciones aparte.
+6. La IA gasta tu cupo, así que solo responde con el `CODIGO` (se escribe en el Coach) o en la cuenta principal: la primera que entra desde un teléfono donde el código ya está activado.
 
 En un iPhone con la app instalada, Google se abre aparte y termina en una página con un número de 6 dígitos: ciérrala, vuelve a Palanca y escríbelo. Vale 5 minutos y 5 intentos. No se lo des a nadie: quien lo tenga junto con el enlace que usaste puede entrar a tu copia. Si llegaste a Google por un enlace que te mandaron, cierra la página.
 
@@ -180,7 +181,7 @@ Qué hace la copia:
 - «Borrar la copia de la nube» deja la copia en pausa en todos tus teléfonos hasta que toques «Copiar ahora».
 - Antes de reemplazar datos del teléfono guarda una copia local para deshacer.
 - No incluye el código ni las fotos: para las fotos sigue usando Tus datos, Descargar copia.
-- Para cambiar de cuenta de Google hay que borrar el Durable Object `Cuenta` en Cloudflare: no hay botón.
+- Si en un teléfono entra otra cuenta, la app no mezcla los datos: pide borrar los que hay antes de seguir.
 
 ## Notificaciones
 

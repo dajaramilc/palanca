@@ -23,11 +23,18 @@ export const conGoogle = (t) => {
 };
 
 export function entorno({ cliente = CLIENTE } = {}) {
-  const mapa = new Map();
-  const almacen = { async get(k) { return structuredClone(mapa.get(k)); }, async put(k, v) { mapa.set(k, structuredClone(v)); }, async delete(k) { mapa.delete(k); } };
-  const env = { CODIGO: 'prueba', GOOGLE_CLIENT_ID: cliente, GEMINI_API_KEY: 'x' };
-  const objeto = new Cuenta({ storage: almacen }, env);
-  env.CUENTA = { idFromName: (n) => n, get: () => objeto };
+  const casas = new Map(), env = { CODIGO: 'prueba', GOOGLE_CLIENT_ID: cliente, GEMINI_API_KEY: 'x' };
+  // Un objeto por nombre, cada uno con su almacén, como en Cloudflare
+  const abrirCasa = (nombre) => {
+    if (!casas.has(nombre)) {
+      const mapa = new Map();
+      const almacen = { async get(k) { return structuredClone(mapa.get(k)); }, async put(k, v) { mapa.set(k, structuredClone(v)); }, async delete(k) { mapa.delete(k); } };
+      casas.set(nombre, { mapa, objeto: new Cuenta({ storage: almacen }, env) });
+    }
+    return casas.get(nombre);
+  };
+  const { mapa } = abrirCasa('yo');
+  env.CUENTA = { idFromName: (n) => n, get: (n) => abrirCasa(n).objeto };
   const pedir = (ruta, { cuerpo, metodo = cuerpo === undefined ? 'GET' : 'POST', cookie = '', origen = ORIGEN, tipo = 'application/json', codigo = '', ip } = {}) => {
     const chorro = cuerpo instanceof ReadableStream;
     return worker.fetch(new Request(`${ORIGEN}/api/${ruta}`, {
@@ -47,6 +54,6 @@ export function entorno({ cliente = CLIENTE } = {}) {
     const v = await volver();
     return { url, canje: j.canje, flujo, forma, volver, respuesta: v, resultado: v.headers.get('location'), sesion: galletas(v)['__Host-sesion'] };
   };
-  const sesionNueva = async () => { const e = await entrar(); assert.ok(e.sesion, 'no entró'); return par_(e.sesion); };
-  return { env, mapa, pedir, entrar, sesionNueva, galletas, cookieDe: par_ };
+  const sesionNueva = async (op) => { const e = await entrar(op); assert.ok(e.sesion, 'no entró'); return par_(e.sesion); };
+  return { env, mapa, casas, pedir, entrar, sesionNueva, galletas, cookieDe: par_ };
 }
