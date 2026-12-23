@@ -1,7 +1,7 @@
 // Hoy: saludo, semana, entreno del día y por qué toca.
-import { S, hoy, ui, esc, num, uni, plural, fecha, registrar, cabecera, pintar, guardar, abrir, cerrar, avisar, api, ir, accion } from '../nucleo/nucleo.js';
+import { S, hoy, hayAcceso, ui, esc, num, uni, plural, fecha, registrar, cabecera, pintar, guardar, abrir, cerrar, avisar, api, ir, accion } from '../nucleo/nucleo.js';
 import { voltear } from '../nucleo/movimiento.js';
-import { icono, monigote, palanca } from '../nucleo/dibujos.js';
+import { icono, palanca, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, LUGARES, MUSCULOS } from '../datos/datos.js';
 import { RETOS } from '../datos/programas.js';
 import * as L from '../logica/logica.js';
@@ -14,18 +14,26 @@ export function soloHoy(cambio) {
   S.hoy = { ...(S.hoy?.dia === dia ? S.hoy : { dia }), ...cambio }; guardar();
 }
 
+// La racha se ve siempre, también en cero. Mañana sin entrenar da 0: hoy es el último día para salvarla.
+function lineaRacha(n) {
+  const hecho = [...S.sesiones, ...S.otras].some((s) => L.clave(s.fecha) === L.clave(Date.now()));
+  const nota = !n ? 'Entrena hoy y empieza a contar.' : hecho ? 'Hoy ya cuenta.' : L.rachaDias(S, Date.now() + L.DIA) ? 'Puedes descansar hoy sin perderla.' : 'Entrena hoy para no perderla.';
+  return `<p class="racha-hoy ${n ? '' : 'cero'}">${icono('fuego')}<span><b class="num">${plural(n, 'día', 'días')} de racha</b><small>${nota}</small></span></p>`;
+}
+
 function semana() {
   const ini = L.inicioSemana(Date.now()), dia = (t) => (new Date(t).getDay() + 6) % 7, deHoy = dia(Date.now());
   const fuertes = new Set(S.sesiones.filter((s) => s.fecha >= ini).map((s) => dia(s.fecha))), otras = new Set(S.otras.filter((s) => s.fecha >= ini).map((s) => dia(s.fecha)));
   const n = fuertes.size, meta = S.perfil.dias, racha = L.rachaDias(S);
-  return `<section class="placa semana-palanca" data-k="semana"><div class="fila"><h2>${n >= meta ? 'Semana cumplida' : `${n} de ${meta} entrenos`}</h2>${racha > 1 ? `<span class="fila" style="gap:6px">${icono('fuego')}<b class="num">${racha} días</b></span>` : ''}</div>
+  return `<section class="placa semana-palanca" data-k="semana"><div class="fila"><h2>${n >= meta ? 'Semana cumplida' : `${n} de ${meta} entrenos`}</h2></div>
+    ${lineaRacha(racha)}
     ${palanca(meta, Math.min(n, meta) || (n ? 0 : 0), Math.min(1, n / meta))}
     <ul class="dias" aria-label="Días entrenados esta semana">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<li class="${fuertes.has(i) ? 'si' : otras.has(i) ? 'otra' : ''} ${i === deHoy ? 'hoy' : ''}"><i></i><span aria-hidden="true">${d}</span><span class="oculto">${fuertes.has(i) ? 'entrenado' : otras.has(i) ? 'otra actividad' : 'sin entreno'}</span></li>`).join('')}</ul></section>`;
 }
 
 const fila = (i) => {
   const e = EJ[i.ej], s = L.sugerir(S, i.ej, i);
-  return `<li data-k="${i.ej}"><button class="item toca" data-a="ejercicio" data-x="${i.ej}">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${s.motivo}</span></span><span class="dato num">${i.series} × ${s.r}${uni(e)}</span></button></li>`;
+  return `<li data-k="${i.ej}"><button class="item toca" data-a="ejercicio" data-x="${i.ej}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${s.motivo}</span></span><span class="dato num">${i.series} × ${s.r}${uni(e)}</span></button></li>`;
 };
 
 const lugares = Object.keys(LUGARES);
@@ -65,7 +73,7 @@ registrar({
     tiempo: (m) => { cerrar(); soloHoy({ minutos: Number(m) }); voltear('#entreno-hoy', pintar, 'X'); },
     quitarAjuste: () => { soloHoy({ ajuste: null }); voltear('#entreno-hoy', pintar, 'Y', -1); },
     hojaAjustar: () => {
-      if (!S.codigo) { ir('coach'); return avisar('Activa el coach para pedir cambios.'); }
+      if (!hayAcceso()) { ir('coach'); return avisar('Activa el coach para pedir cambios.'); }
       abrir('Pedir un cambio', () => (ui.ajustando ? '<p role="status">Rehaciendo tu entreno. Tarda unos segundos.</p>' : `<form data-f="ajustar" class="pila"><label class="campo">¿Qué cambió hoy?<textarea class="texto" name="pedido" rows="3" placeholder="Tengo 20 minutos y no hay barra" required></textarea></label><button class="boton">Rehacer el entreno</button></form><div class="opciones">${['Solo tengo 25 minutos', 'Hoy no tengo barra', 'Quiero algo más suave'].map((x) => `<button class="ficha" data-a="pedirAjuste" data-x="${x}">${x}</button>`).join('')}</div>`));
     },
     pedirAjuste: async (pedido) => {

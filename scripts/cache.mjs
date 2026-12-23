@@ -12,7 +12,7 @@ const ARCHIVO_SW = path.join(RAIZ_PUBLIC, 'sw.js');
 
 // Archivos y carpetas fuera de la precarga principal
 function seExcluye(rel) {
-  return rel === 'sw.js' || rel === '_headers' || rel.startsWith('vision/') || rel.startsWith('arranque/');
+  return rel === 'sw.js' || rel === '_headers' || rel.startsWith('vision/') || rel.startsWith('maniqui/') || rel.startsWith('arranque/');
 }
 
 // Recorre public/ y devuelve rutas relativas ordenadas en formato ./ruta
@@ -24,7 +24,7 @@ export function listarArchivos(raiz = RAIZ_PUBLIC) {
       const completo = path.join(dir, entrada.name);
       const rel = path.relative(raiz, completo).split(path.sep).join('/');
       if (entrada.isDirectory()) {
-        if (rel === 'vision' || rel === 'arranque') continue;
+        if (rel === 'vision' || rel === 'arranque' || rel === 'maniqui') continue;
         recorrer(completo);
       } else if (!seExcluye(rel)) {
         encontrados.push(`./${rel}`);

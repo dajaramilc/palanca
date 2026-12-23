@@ -151,9 +151,10 @@ export function rachaHistorica(estado, ahora = Date.now(), metas = []) {
   const d = mediodia(menor(registros.map((s) => s.fecha))), fin = clave(ahora);
   let cuenta = 0, huecos = 0, viva = false;
   for (; clave(d) <= fin; d.setDate(d.getDate() + 1)) {
+    const previa = viva ? cuenta : 0; // un día sin entrenar no suma ni rompe hasta que termina
     if (activos.has(clave(d))) { if (!viva) cuenta = 0; viva = true; cuenta++; huecos = 0; }
     else if (viva && !enPausa(estado.pausas, d)) { huecos++; if (huecos > 2) { viva = false; cuenta = 0; } else cuenta++; }
-    const v = viva ? cuenta : 0;
+    const v = activos.has(clave(d)) ? cuenta : previa;
     res.actual = v; res.mejor = Math.max(res.mejor, v);
     for (const m of metas) if (v >= m && res.cuando[m] === null) res.cuando[m] = d.getTime();
   }

@@ -1,6 +1,19 @@
 // Dibujos propios en SVG: iconos, palanca, insignias de rango y gráficas. Los degradados viven en index.html.
 import { emblema } from './emblemas.js';
-export { monigote } from '../datos/poses.js';
+import { monigote } from '../datos/poses.js';
+import { CUADROS } from '../datos/maniqui.js';
+export { monigote };
+
+// El ejercicio en imagen. En listas, una miniatura; en grande, los cuadros del maniquí que se funden entre sí.
+// Los ejercicios que crea la persona no tienen fotos: usan el dibujo de su pose.
+const foto = (n, extra = '') => `<img src="maniqui/${n}.webp" alt="" width="640" height="640" decoding="async" ${extra}>`;
+export const arte = (e) => { const c = CUADROS[e.id]; return c ? `<img class="monigote arte" src="maniqui/${c.at(-1)}.webp" alt="" width="640" height="640" loading="lazy" decoding="async">` : monigote(e.pose); };
+export function figuraEj(e, animado = false, grande = false) {
+  const c = Object.hasOwn(CUADROS, e.id) ? CUADROS[e.id] : null;
+  if (!c) return monigote(e.pose, animado);
+  if (!grande) return `<img class="monigote mini" src="maniqui/mini/${e.id}.webp" alt="" width="128" height="128" loading="lazy" decoding="async">`;
+  return `<span class="maniqui n${c.length} ${animado ? '' : 'quieto'}">${c.map((n) => foto(n)).join('')}</span>`;
+}
 
 // Iconos trazados a mano sobre una cuadrícula de 24, con el mismo grosor
 const ICONOS = {

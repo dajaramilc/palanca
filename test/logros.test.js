@@ -102,8 +102,8 @@ test('logros: racha de días con descansos y pausas, tal como la cuenta la app',
   const l = por(G.logros(estado(diez), AHORA));
   assert.equal(l['racha-7'].fecha, new Date(2026, 11, 22 - 5, 12).getTime()); // el séptimo día seguido
   assert.equal(l['racha-30'].hecho, false);
-  assert.equal(rachaDias(estado(diez), AHORA), 12); // los dos descansos de hoy y ayer también cuentan
-  assert.ok(Math.abs(l['racha-30'].avance - 12 / 30) < 1e-9); assert.equal(l['racha-30'].falta, 'Te faltan 18 días de racha');
+  assert.equal(rachaDias(estado(diez), AHORA), 11); // el descanso de ayer cuenta; hoy todavía se puede entrenar
+  assert.ok(Math.abs(l['racha-30'].avance - 11 / 30) < 1e-9); assert.equal(l['racha-30'].falta, 'Te faltan 19 días de racha');
 });
 test('logros: cuerpo entero, otra actividad, volver tras una pausa y un año', () => {
   // Lunes y martes de esta semana: faltan lumbares, isquios y pantorrillas

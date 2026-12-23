@@ -153,6 +153,55 @@ Android, con [Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.
 
 Los textos de los menús cambian un poco según la versión.
 
+## Entrar con Google y copia automática
+
+Es opcional. Sin configurarlo, la app no muestra nada de cuentas. Necesita la app publicada con su `CODIGO`.
+
+1. Abre [Google Auth Platform › Clientes](https://console.developers.google.com/auth/clients), crea o elige un proyecto y completa la marca de la app si te lo pide. En «Público» elige externo y agrégate como usuario de prueba (o publícala: solo se pide `openid email`).
+2. «Crear cliente», tipo «Aplicación web».
+3. En «URI de redirección autorizados» escribe tu dirección seguida de `/api/cuenta/vuelta`, sin barra final:
+
+   ```text
+   https://palanca.TU-SUBDOMINIO.workers.dev/api/cuenta/vuelta
+   ```
+
+   Para probar en el computador agrega también `http://localhost:8787/api/cuenta/vuelta`. No hacen falta orígenes de JavaScript.
+4. Copia el ID de cliente (termina en `.apps.googleusercontent.com`) en `GOOGLE_CLIENT_ID`, dentro de `vars` en `wrangler.jsonc`, y publica con `npm run deploy`. Es un dato público. El secreto del cliente no se usa: no lo copies.
+5. En el teléfono, abre la app y toca «Continuar con Google» (o Perfil y ajustes, Cuenta). La primera vez pide tu `CODIGO`: así la app queda enlazada a tu cuenta y ninguna otra puede entrar (con 10 códigos equivocados en una hora, hay que esperar).
+
+En un iPhone con la app instalada, Google se abre aparte y termina en una página con un número de 6 dígitos: ciérrala, vuelve a Palanca y escríbelo. Vale 5 minutos y 5 intentos. No se lo des a nadie: quien lo tenga junto con el enlace que usaste puede entrar a tu copia. Si llegaste a Google por un enlace que te mandaron, cierra la página.
+
+Qué hace la copia:
+
+- Se sube unos segundos después de guardar, al pasar la app a segundo plano y al volver internet. Se guardan las últimas 5 versiones.
+- En un teléfono vacío se descarga sola. Si los dos lados cambiaron, se unen comparando con lo último que se copió: gana el lado que cambió, lo que borraste sigue borrado y, si los dos cambiaron lo mismo, gana lo más nuevo. La primera vez que se juntan dos teléfonos se suman los historiales.
+- Con un entreno en marcha no se copia ni se descarga nada.
+- Restaurar una versión o deshacer sube tal cual lo que quedó en ese teléfono.
+- «Borrar la copia de la nube» deja la copia en pausa en todos tus teléfonos hasta que toques «Copiar ahora».
+- Antes de reemplazar datos del teléfono guarda una copia local para deshacer.
+- No incluye el código ni las fotos: para las fotos sigue usando Tus datos, Descargar copia.
+- Para cambiar de cuenta de Google hay que borrar el Durable Object `Cuenta` en Cloudflare: no hay botón.
+
+## Notificaciones
+
+En iPhone necesitan iOS 16.4 o más reciente y la app instalada en inicio (paso 7). También la app publicada con su `CODIGO`: con `npm run dev` no se instala el service worker y no llegan.
+
+1. Abre Palanca desde el icono.
+2. Entra a Perfil y ajustes, Coach, y escribe el código si no lo has hecho.
+3. Entra a Notificaciones, toca «Activar notificaciones» y permite el aviso del teléfono.
+4. Elige los días y la hora, y toca «Enviar una de prueba».
+
+Hay tres avisos, cada uno con su interruptor: entreno, racha y comida (apagado al inicio; solo si no registraste nada ese día). La insistencia se elige: «Tranquilo» (1 aviso al día), «Firme» (hasta 2) o «Sin excusas» (hasta 4, el valor inicial: a tu hora, 2 horas después y, solo si ese día pierdes la racha, a las 20:00 y a las 21:30).
+
+- En descanso, con la racha a salvo, no se insiste. Al entrenar o en pausa se calla. Entre las 22:00 y las 7:00 no se envía nada.
+- Si la racha se rompe, llega un aviso a la mañana siguiente y otro a los 3 días; después, silencio hasta que vuelvas a entrenar.
+- Al entrenar llega un aviso cuando cruzas un hito (3, 7, 14, 30, 50, 100, 200 o 365 días), o un cierre que reemplaza el recordatorio que ya había salido.
+- Los textos están en `src/frases.js`.
+
+El teléfono pone al día al servidor cuando abres la app y cuando guardas algo; si registras sin internet, puede llegarte un aviso que ya no hacía falta. Las pausas programadas se mandan de una vez (hasta 10): se respetan aunque no abras la app. Con dos teléfonos, el que tenga datos más viejos no atrasa los avisos del otro.
+
+No hay que crear nada en Cloudflare ni más secretos: `npm run deploy` crea el Durable Object (entra en el plan gratuito), y él genera sus propias claves VAPID la primera vez.
+
 ## 8. Actualizar
 
 Haz primero una copia de tus datos desde la app. Luego:
@@ -179,6 +228,7 @@ Abre la app, ciérrala y ábrela otra vez: la versión guardada se muestra prime
 | «El código de acceso no coincide» | El código escrito no es igual a `CODIGO`, falta el secreto en Cloudflare o tiene mayúsculas. | Usa minúsculas. En local, reinicia `npm run dev` tras editar `.dev.vars`. Publicada, repite `npx wrangler secret put CODIGO`. |
 | El coach no responde | Falta la llave, no es válida o no hay internet. | Revisa `GEMINI_API_KEY`. |
 | «Se acabó el cupo gratuito de Gemini» | Límite del nivel gratuito. | Espera un minuto. Si sigue, vuelve al día siguiente. |
+| No llegan las notificaciones | La app no está instalada, el permiso está apagado o el iPhone está en un modo de concentración. | En Ajustes del iPhone, Notificaciones, Palanca, permítelas. Luego «Enviar una de prueba»; si falla, desactiva y vuelve a activar. |
 | La cámara no abre en el teléfono | La página no usa HTTPS o negaste el permiso. | Usa el túnel o la app publicada y revisa el permiso en los ajustes del navegador. |
 | La pantalla se apaga durante el entreno | El navegador no permite mantenerla encendida, o la página no usa HTTPS. | Usa HTTPS y, si sigue, sube el tiempo de bloqueo del teléfono. |
 | Veo la versión vieja | El service worker muestra lo guardado. | Cierra la app del todo y ábrela dos veces. Si cambiaste `public/`, sube `CACHE` en `public/sw.js`. |

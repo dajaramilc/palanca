@@ -2,6 +2,24 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## Sin publicar
+
+### Added
+
+- Imágenes de un maniquí en 3D que se funden entre la posición inicial y la final, en lugar de los monigotes. Se guardan en el teléfono para verse sin internet. Origen y licencia en `docs/maniqui.md`.
+- 43 ejercicios más (316 en total): 21 habilidades avanzadas y 22 sin equipo.
+- La racha se ve siempre en Hoy, con lo que falta para no perderla.
+- Entrar con Google (opcional, con `GOOGLE_CLIENT_ID`; sin secreto de cliente ni script de Google) y copia automática de los datos, con unión de cambios, 5 versiones, restaurar, deshacer y borrar. La sesión vale en lugar del código de acceso.
+- Notificaciones Web Push con la app instalada (iOS 16.4+): entreno, racha y comida, cada una con su interruptor, con tres niveles de insistencia, silencio de 22:00 a 7:00, hitos, frases sin repetición (`src/frases.js`), vista previa y envío de prueba. Las programa un Durable Object, sin librerías.
+
+### Fixed
+
+- La racha mostraba 0 el último día en que todavía se podía salvar: el día en curso ya no cuenta como descanso hasta que termina.
+
+### Changed
+
+- Ajustes › Recordatorio pasa a llamarse Notificaciones. La descarga del calendario sigue como alternativa.
+
 ## 2.0.0 - 2026-12-22
 
 ### Added

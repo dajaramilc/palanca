@@ -1,11 +1,12 @@
 // Caché sin conexión para Palanca. Rutas relativas al alcance para funcionar también en subcarpetas.
 // INICIO-CACHE
-const VERSION = 'dfee9b85d2';
+const VERSION = '251e2838b8';
 const ARCHIVOS = [
   './app.js',
   './datos/alimentos.json',
   './datos/catalogo.js',
   './datos/datos.js',
+  './datos/maniqui.js',
   './datos/poses.js',
   './datos/programas.js',
   './estilo/archivo.woff2',
@@ -31,6 +32,8 @@ const ARCHIVOS = [
   './iconos/512.png',
   './iconos/icono.svg',
   './index.html',
+  './logica/avisos.js',
+  './logica/copia.js',
   './logica/ean.js',
   './logica/entreno.js',
   './logica/escaneo.js',
@@ -47,10 +50,13 @@ const ARCHIVOS = [
   './logica/rutinas.js',
   './logica/tarjetas.js',
   './manifest.webmanifest',
+  './nucleo/avisos.js',
+  './nucleo/cuenta.js',
   './nucleo/dibujos.js',
   './nucleo/emblemas.js',
   './nucleo/fotos.js',
   './nucleo/instalar.js',
+  './nucleo/maniqui.js',
   './nucleo/mapa.js',
   './nucleo/movimiento.js',
   './nucleo/nucleo.js',
@@ -78,6 +84,7 @@ const ARCHIVOS = [
 
 const CACHE = `palanca-${VERSION}`;
 const CACHE_VISION = 'palanca-vision-1';
+const CACHE_MANIQUI = 'palanca-maniqui-1';
 
 // En servidores que redirigen /index.html a /, Safari rechaza respuestas con redirected=true al navegar
 async function limpiarRespuesta(respuesta) {
@@ -114,7 +121,7 @@ self.addEventListener('activate', (e) => {
     caches.keys()
       .then((claves) => Promise.all(
         claves
-          .filter((clave) => clave !== CACHE && clave !== CACHE_VISION)
+          .filter((clave) => clave !== CACHE && clave !== CACHE_VISION && clave !== CACHE_MANIQUI)
           .map((clave) => caches.delete(clave)),
       ))
       .then(() => self.clients.claim()),
@@ -123,6 +130,36 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data === 'saltar') self.skipWaiting();
+});
+
+// Todo push muestra una notificación (iOS quita el permiso si no). La nueva reemplaza a la anterior de su mismo grupo
+self.addEventListener('push', (e) => {
+  let aviso = {};
+  try { aviso = e.data?.json() || {}; } catch { /* se muestra el texto genérico */ }
+  const tag = aviso.tag === 'palanca-comida' ? 'palanca-comida' : 'palanca';
+  e.waitUntil((async () => {
+    try { for (const vieja of await self.registration.getNotifications({ tag })) vieja.close(); } catch { /* queda el reemplazo por tag */ }
+    await self.registration.showNotification(aviso.titulo || 'Palanca', {
+      body: aviso.cuerpo || 'Abre Palanca y mira qué toca hoy.',
+      tag,
+      renotify: true,
+      icon: new URL('./iconos/192.png', obtenerBase()).href,
+    });
+  })());
+});
+
+// Al tocarla se enfoca la app en Hoy, o se abre. Solo direcciones propias: no se usa nada que venga en el aviso
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const base = obtenerBase();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (ventanas) => {
+      const ventana = ventanas.find((v) => v.url.startsWith(base.href));
+      if (!ventana) return self.clients.openWindow(base.href);
+      ventana.postMessage('ir-hoy');
+      return ventana.focus();
+    }),
+  );
 });
 
 self.addEventListener('fetch', (e) => {
@@ -146,10 +183,10 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Modelos de visión en caché aparte para no descargarlos otra vez al actualizar la app
-  if (relativa.startsWith('vision/')) {
+  // Modelos de visión e imágenes del maniquí en cachés aparte para no descargarlos otra vez al actualizar la app
+  if (relativa.startsWith('vision/') || relativa.startsWith('maniqui/')) {
     e.respondWith(
-      caches.open(CACHE_VISION).then(async (cache) => {
+      caches.open(relativa.startsWith('vision/') ? CACHE_VISION : CACHE_MANIQUI).then(async (cache) => {
         const guardado = await cache.match(e.request);
         if (guardado) return guardado;
         const respuesta = await fetch(e.request);

@@ -1,7 +1,7 @@
 // Entreno en curso y resumen de la sesión.
 import { S, ui, $, $$, vista, hoy, esc, num, plural, fecha, registrar, guardar, pintar, abrir, cerrar, avisar, ir } from '../nucleo/nucleo.js';
 import { voltear, quieto, contar } from '../nucleo/movimiento.js';
-import { icono, monigote, insignia, tono } from '../nucleo/dibujos.js';
+import { icono, insignia, tono, figuraEj } from '../nucleo/dibujos.js';
 import { cuerpo, lados } from '../nucleo/mapa.js';
 import { mmss, cadaLatido, prepararSonido, sonar, hablar, despierta } from '../nucleo/tiempo.js';
 import { EJ, FAMILIAS, MUSCULOS } from '../datos/datos.js';
@@ -54,7 +54,7 @@ function cabecera(a) {
 
 function calentar(a) {
   return `<h1>Calentamiento</h1><p class="tenue">${esc(a.nombre)}</p>
-    <ul class="lista">${a.calienta.map(({ ej, r, ok }, j) => `<li data-k="${ej}"><button class="item toca" data-a="calentar" data-x="${j}" aria-pressed="${ok}">${monigote(EJ[ej].pose)}<span class="cuerpo-item"><b>${esc(EJ[ej].nombre)}</b><span class="chico">${medida(EJ[ej], r)}</span></span>${icono(ok ? 'listo' : 'mas')}</button></li>`).join('')}</ul>
+    <ul class="lista">${a.calienta.map(({ ej, r, ok }, j) => `<li data-k="${ej}"><button class="item toca" data-a="calentar" data-x="${j}" aria-pressed="${ok}">${figuraEj(EJ[ej])}<span class="cuerpo-item"><b>${esc(EJ[ej].nombre)}</b><span class="chico">${medida(EJ[ej], r)}</span></span>${icono(ok ? 'listo' : 'mas')}</button></li>`).join('')}</ul>
     <button class="enlace" data-a="aTrabajar">Saltar el calentamiento</button>`;
 }
 
@@ -67,7 +67,7 @@ function contador(k, titulo, n) {
 
 function trabajo(a, it) {
   const e = EJ[it.ej], j = E.pendiente(it), s = it.series[j], sig = E.siguiente(a);
-  const titulo = `<div class="titulo-serie"><button class="escenario toca" data-a="ejercicio" data-x="${esc(e.id)}" aria-label="Ver técnica de ${esc(e.nombre)}" data-k="${esc(e.id)}" data-fijo>${monigote(e.pose, !quieto())}</button>
+  const titulo = `<div class="titulo-serie"><button class="escenario toca" data-a="ejercicio" data-x="${esc(e.id)}" aria-label="Ver técnica de ${esc(e.nombre)}" data-k="${esc(e.id)}" data-fijo>${figuraEj(e, !quieto(), true)}</button>
     <div><h1>${esc(e.nombre)}</h1><p class="fuerte" role="status">${s ? `Serie ${j + 1} de ${it.series.length}${s.t ? ', ' + tipos[s.t][0].toLowerCase() : ''}` : 'Sin series pendientes'}</p></div></div>`;
   if (!s) {
     const { hechas } = E.cuenta(a);
@@ -261,7 +261,7 @@ function opciones() {
     <ol class="lista orden-entreno">${a.items.map((it, i) => {
       const e = EJ[it.ej], ultimo = i === a.items.length - 1;
       const boton = (accion, texto, ico, desactiva) => `<button class="redondo toca" data-a="${accion}" data-x="${i}" aria-label="${texto} ${esc(e.nombre)}" ${desactiva ? 'disabled' : ''}>${icono(ico)}</button>`;
-      return `<li data-k="${esc(it.ej)}"><div class="item">${monigote(e.pose)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="chico">${E.hechas(it)} de ${it.series.length} series${it.g ? ', superserie ' + it.g : ''}</span></span></div>
+      return `<li data-k="${esc(it.ej)}"><div class="item">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="chico">${E.hechas(it)} de ${it.series.length} series${it.g ? ', superserie ' + it.g : ''}</span></span></div>
         <div class="fila">${boton('subirEntreno', 'Subir', 'subir', !i)}${boton('bajarEntreno', 'Bajar', 'bajar', ultimo)}${boton('sustituirEntreno', 'Cambiar', 'cambiar')}${boton('quitarEntreno', 'Quitar', 'borrar')}</div>
         ${ultimo ? '' : `<button class="enlace" data-a="unirEntreno" data-x="${i}" aria-pressed="${E.juntos(a, i)}">${E.juntos(a, i) ? 'Separar del siguiente' : 'Unir con el siguiente en superserie'}</button>`}</li>`;
     }).join('')}</ol>
@@ -274,7 +274,7 @@ function opciones() {
 function buscar() {
   const l = E.buscarEjercicio(S, ui.buscaActiva, S.activa.items.map((i) => i.ej));
   return `<label class="campo">Buscar ejercicio<input type="search" class="texto" data-e="buscarActiva" value="${esc(ui.buscaActiva)}"></label>
-    ${l.length ? `<ul class="lista">${l.map(({ id, sirve }) => `<li data-k="${esc(id)}"><button class="item toca" data-a="sumarEjercicio" data-x="${esc(id)}">${monigote(EJ[id].pose)}<span class="cuerpo-item"><b>${esc(EJ[id].nombre)}</b>${sirve ? '' : '<span class="chico tenue">Revisa el equipo y tus molestias</span>'}</span>${icono('mas')}</button></li>`).join('')}</ul>` : '<p class="nota" role="status">No hay coincidencias fuera del entreno. Prueba otro nombre.</p>'}`;
+    ${l.length ? `<ul class="lista">${l.map(({ id, sirve }) => `<li data-k="${esc(id)}"><button class="item toca" data-a="sumarEjercicio" data-x="${esc(id)}">${figuraEj(EJ[id])}<span class="cuerpo-item"><b>${esc(EJ[id].nombre)}</b>${sirve ? '' : '<span class="chico tenue">Revisa el equipo y tus molestias</span>'}</span>${icono('mas')}</button></li>`).join('')}</ul>` : '<p class="nota" role="status">No hay coincidencias fuera del entreno. Prueba otro nombre.</p>'}`;
 }
 
 function terminar() {
@@ -302,7 +302,7 @@ function fin({ sesion, marcas, subidas, rangos }) {
     }).join('')}
     ${subidas.map((s) => {
       const e = EJ[FAMILIAS[s.fam].pasos[s.a][0]];
-      return `<section class="placa fila escalon-fin" data-k="${s.fam}">${monigote(e.pose, !quieto())}<div><h2>Subiste al escalón ${s.a + 1}</h2><p>${esc(e.nombre)}</p></div></section>`;
+      return `<section class="placa fila escalon-fin" data-k="${s.fam}">${figuraEj(e, !quieto(), true)}<div><h2>Subiste al escalón ${s.a + 1}</h2><p>${esc(e.nombre)}</p></div></section>`;
     }).join('')}
     ${rangos.length ? `<section class="placa" data-k="rangos"><h2>Rangos nuevos</h2><ul class="lista">${rangos.map((r) => `<li class="item" data-k="${r.m}"><div class="vuelta-rango" data-fijo>${insignia(r.de, 56)}${insignia(r.a, 56)}</div><div class="cuerpo-item"><b>${MUSCULOS[r.m]}</b><span class="chico">${r.de ? 'De ' + r.de.texto + ' a ' : 'Primer rango: '}${r.a.texto}</span></div></li>`).join('')}</ul></section>` : ''}
     ${max ? `<section class="placa densa" data-k="mapa"><h2>Lo que trabajaste</h2><p class="tenue">A más series, más intenso el morado.</p>${lados('fin')}${cuerpo('fin', { color: (m) => musculos[m] ? tono(musculos[m] / max) : null, titulo: Object.keys(musculos).filter((m) => musculos[m]).map((m) => MUSCULOS[m]).join(', ') })}</section>` : ''}

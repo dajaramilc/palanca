@@ -97,3 +97,5 @@ main:has(#bib-cuerpo) { overflow-x: clip; }
 .prog-musculo, .prog-habilidades { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
 .prog-cifras span { white-space: nowrap; }
 .prog-musculo .prog-cifras > :first-child b { font-size: min(68px, 17vw); }
+.prog-habilidades .arte, .prog-salud .arte { mix-blend-mode: normal; border-radius: 22px; padding: 0; background: #08080b; }
+.vacia .maniqui { width: 220px; height: 220px; margin-inline: auto; border-radius: 26px; }

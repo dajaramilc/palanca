@@ -153,6 +153,55 @@ Android, with [Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE
 
 Menu labels vary a little between versions.
 
+## Sign in with Google and automatic backup
+
+Optional. Without it the app shows nothing about accounts. It needs the published app with its `CODIGO`.
+
+1. Open [Google Auth Platform › Clients](https://console.developers.google.com/auth/clients), create or pick a project and fill in the app branding if asked. Under Audience choose External and add yourself as a test user (or publish it: only `openid email` is requested).
+2. Create client, type Web application.
+3. Under Authorized redirect URIs enter your address followed by `/api/cuenta/vuelta`, with no trailing slash:
+
+   ```text
+   https://palanca.YOUR-SUBDOMAIN.workers.dev/api/cuenta/vuelta
+   ```
+
+   To test on your computer also add `http://localhost:8787/api/cuenta/vuelta`. No JavaScript origins are needed.
+4. Put the client ID (ends in `.apps.googleusercontent.com`) in `GOOGLE_CLIENT_ID`, under `vars` in `wrangler.jsonc`, then `npm run deploy`. It is public. The client secret is not used: do not copy it.
+5. On the phone, open the app and tap «Continuar con Google» (or Perfil y ajustes, Cuenta). The first time it asks for your `CODIGO`: that links the app to your account and no other can sign in (after 10 wrong codes in an hour you have to wait).
+
+On an iPhone with the installed app, Google opens on top and ends on a page with a 6-digit number: close it, go back to Palanca and type it. It lasts 5 minutes and 5 attempts. Give it to nobody: whoever has it, plus the link you used, can reach your backup. If you got to Google through a link someone sent you, close the page.
+
+What the backup does:
+
+- It uploads a few seconds after saving, when the app goes to the background and when the network returns. The last 5 versions are kept.
+- An empty phone downloads it automatically. If both sides changed, they are merged against what was last copied: the side that changed wins, what you deleted stays deleted and, if both changed the same thing, the newest wins. The first time two phones meet, histories are added up.
+- Nothing is uploaded or downloaded while a workout is running.
+- Restoring a version, or undoing, uploads what that phone ends up with, as is.
+- «Borrar la copia de la nube» (delete the cloud backup) pauses the backup on all your phones until you tap «Copiar ahora».
+- Before replacing data on the phone it keeps a local copy so you can undo.
+- It never includes the code or photos: for photos keep using Tus datos, Descargar copia.
+- To switch Google accounts you have to delete the `Cuenta` Durable Object in Cloudflare: there is no button.
+
+## Notifications
+
+On iPhone they need iOS 16.4 or newer and the app installed on the Home Screen (step 7). They also need the published app with its `CODIGO`: `npm run dev` does not install the service worker, so nothing arrives.
+
+1. Open Palanca from its icon.
+2. Go to Perfil y ajustes, Coach, and enter the code if you have not yet.
+3. Go to Notificaciones, tap «Activar notificaciones» and allow the phone's prompt.
+4. Pick the days and time, then tap «Enviar una de prueba» (send a test).
+
+There are three reminders, each with its own switch: workout, streak and food (off at first; only if you logged nothing that day). You choose how insistent it is: «Tranquilo» (1 a day), «Firme» (up to 2) or «Sin excusas» (up to 4, the default: at your time, 2 hours later and, only if the streak is lost that day, at 20:00 and 21:30).
+
+- On rest days with a safe streak it does not nag. It stops once you train or pause. Nothing is sent between 22:00 and 7:00.
+- If the streak breaks, you get one notice the next morning and another on day 3; then silence until you train again.
+- After training you get a notice when you cross a milestone (3, 7, 14, 30, 50, 100, 200 or 365 days), or a closing one that replaces the reminder already shown.
+- The texts live in `src/frases.js` (Spanish).
+
+The phone updates the server when you open the app and when you save something; if you log while offline, you may get a reminder you no longer needed. Scheduled pauses are sent ahead (up to 10), so they are honored even if you do not open the app. With two phones, the one with older data does not push the other one's reminders back.
+
+There is nothing to create in Cloudflare and no extra secret: `npm run deploy` creates the Durable Object (included in the free plan), and it generates its own VAPID keys the first time.
+
 ## 8. Update
 
 Back up your data from the app first. Then:
@@ -172,6 +221,7 @@ Open the app, close it and open it again: the cached version shows first while t
 
 | Problem | Cause | Fix |
 |---|---|---|
+| Notifications do not arrive | The app is not installed, permission is off or the iPhone is in a Focus mode. | In iPhone Settings, Notifications, Palanca, allow them. Then send a test; if it fails, turn them off and on again. |
 | `node` or `npm` is not recognized, or `command not found` | Node.js is missing, or the terminal was open before you installed it. | Install it and open a new terminal. |
 | PowerShell says running scripts is disabled | Windows policy blocks `npm.ps1`. | Use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` in PowerShell. |
 | `engine` error, or Wrangler does not start | Node.js older than 22.19, or an unsupported system. | Update Node.js and check the requirements table. |

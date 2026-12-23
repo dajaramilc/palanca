@@ -4,5 +4,9 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "AVISOS", "class_name": "Avisos" }, { "name": "CUENTA", "class_name": "Cuenta" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Avisos"] }, { "tag": "v2", "new_sqlite_classes": ["Cuenta"] }],
+  // ID de cliente OAuth para entrar con Google (es público). Vacío: la app no muestra nada de cuentas
+  "vars": { "GOOGLE_CLIENT_ID": "" }
 }

@@ -78,7 +78,8 @@ test('rachas: aguanta dos descansos, no tres, y la pausa no la rompe', () => {
   const con = (dias, pausas = []) => ({ ...base(), sesiones: dias.map((d) => ses(MIE - d * DIA, { dom: [3, 5] })), pausas });
   assert.equal(L.rachaDias(con([0, 3, 6]), MIE), 7);
   assert.equal(L.rachaDias(con([0, 4]), MIE), 1);
-  assert.equal(L.rachaDias(con([3]), MIE), 0);
+  assert.equal(L.rachaDias(con([3]), MIE), 3); // último día para salvarla: hoy no cuenta como descanso
+  assert.equal(L.rachaDias(con([4]), MIE), 0);
   assert.equal(L.rachaDias(con([0, 6], [{ desde: MIE - 5 * DIA, hasta: MIE - 2 * DIA }]), MIE), 3);
 });
 test('marcas y recuperación', () => {

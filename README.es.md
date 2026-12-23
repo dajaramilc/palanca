@@ -26,7 +26,7 @@ App web instalable de calistenia, gimnasio y nutrición, en español, pensada pa
 
 ### Ejercicios
 
-- 273 ejercicios en 13 escaleras de progresión, llamadas palancas (dominada, front lever, planche, pino, muscle-up, bandera y otras), más un catálogo.
+- 316 ejercicios en 13 escaleras de progresión, llamadas palancas (dominada, front lever, planche, pino, muscle-up, bandera y otras), más un catálogo.
 - Monigotes animados dibujados en SVG.
 - Puedes crear tus ejercicios y rutinas.
 
@@ -179,7 +179,7 @@ docs/     guías e imágenes
 
 ## Privacidad
 
-Tus entrenos, medidas y fotos viven en el teléfono (localStorage e IndexedDB). El Worker no tiene base de datos. Si borras los datos del navegador se pierden: haz copias desde la app.
+Tus entrenos, medidas y fotos viven en el teléfono (localStorage e IndexedDB). El Worker no los guarda, salvo que entres con Google (copia en tu cuenta de Cloudflare) o actives las notificaciones: ver la tabla. Si borras los datos del navegador se pierden: haz copias desde la app.
 
 | Acción | Qué sale del teléfono |
 |---|---|
@@ -190,6 +190,8 @@ Tus entrenos, medidas y fotos viven en el teléfono (localStorage e IndexedDB). 
 | Escaneo «solo medir en el teléfono» | Nada. |
 | Registrar comida con foto, texto o etiqueta | Las fotos que elijas, lo que escribas y tu código. |
 | Leer un código de barras | El número del código, a Open Food Facts. |
+| Entrar con Google (opcional) | Vas a Google, que devuelve a tu Worker tu correo y un identificador. La copia (perfil, entrenos, pesos, medidas, comidas, notas y chat; sin fotos ni código) se guarda en tu cuenta de Cloudflare hasta que la borres. |
+| Activar las notificaciones | A tu Worker: la suscripción del teléfono, los días y horas elegidos, la zona horaria, la fecha de la última actividad y comida, los días de racha, las fechas de pausa y tu código. Se guardan en tu cuenta de Cloudflare. El texto del aviso viaja cifrado por el servicio de Apple, Google, Mozilla o Microsoft. |
 
 Lo que se envía pasa por tu Worker y llega a Google. Si configuras `NVIDIA_API_KEY` (opcional), el coach, los ajustes y la comida usan NVIDIA cuando Gemini no responde; el escaneo nunca. En el [nivel gratuito de Gemini](https://aistudio.google.com/docs/terms), Google puede usarlo para mejorar sus productos y puede haber revisión humana; pide no enviar información sensible o personal. Los mismos términos exigen ser mayor de 18 años y tratan distinto el Espacio Económico Europeo, Suiza y el Reino Unido: léelos antes de publicar tu copia.
 

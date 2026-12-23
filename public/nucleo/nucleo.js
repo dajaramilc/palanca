@@ -34,12 +34,21 @@ let memoria = {};
 export function guardar() {
   memoria = {};
   try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch { avisar('No queda espacio para guardar. Descarga una copia en Perfil y ajustes.'); }
+  globalThis.document?.dispatchEvent(new Event('palanca:guardado')); // las notificaciones se ponen al día
 }
 export function poner(nuevo) { S = completar(nuevo); sumarPropios(S.propios); guardar(); }
 // Cuentas pesadas que solo se repiten cuando cambian los datos
 export const fuerza = () => (memoria.fuerza ??= medirFuerza(S));
 export const hoy = () => (memoria.hoy ??= hoyDe(S));
 export const ui = {}; // elecciones de pantalla que no se guardan
+
+/* ---------- Cuenta ---------- */
+// Lo que este teléfono sabe de la cuenta de Google. Va aparte del estado: no viaja en las copias
+const CUENTA = 'palanca.cuenta';
+export const leerCuenta = () => { try { return JSON.parse(localStorage.getItem(CUENTA)) || {}; } catch { return {}; } };
+export const anotarCuenta = (cambio) => { try { localStorage.setItem(CUENTA, JSON.stringify({ ...leerCuenta(), ...cambio })); } catch { /* sin espacio: se vuelve a preguntar */ } };
+// Hay con qué pedirle cosas al servidor: el código de acceso o la sesión de Google
+export const hayAcceso = () => Boolean(S.codigo || leerCuenta().sesion);
 
 /* ---------- Registro ---------- */
 // vistas: { nombre: { html(datos), pie?(datos), al?(datos), menu?: false, lugar?: 'escena', material?(datos): color del disco } } · acciones: data-a · formularios: data-f · cambios: data-c · entradas: data-e
@@ -132,15 +141,16 @@ export function avisar(texto, op = {}) {
 }
 
 /* ---------- Servidor ---------- */
-export async function api(ruta, cuerpo, ms = 75000) {
+export async function api(ruta, cuerpo, ms = 75000, metodo = cuerpo ? 'POST' : 'GET') {
   let r;
-  try { r = await fetch(new URL(`api/${ruta}`, document.baseURI), { method: cuerpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-codigo': S.codigo }, body: cuerpo && JSON.stringify(cuerpo), signal: AbortSignal.timeout(ms) }); } catch (e) {
+  try { r = await fetch(new URL(`api/${ruta}`, document.baseURI), { method: metodo, headers: { 'content-type': 'application/json', 'x-codigo': S.codigo }, body: cuerpo && JSON.stringify(cuerpo), signal: AbortSignal.timeout(ms) }); } catch (e) {
     throw new Error(e.name === 'TimeoutError' ? 'La IA tardó demasiado. Intenta otra vez.' : 'No hay conexión. Lo demás sigue funcionando sin internet.');
   }
   const j = await r.json().catch(() => null);
   if (!j) throw new Error('Esta copia de la app no tiene servidor de IA. Mira la guía de instalación para activarlo.');
-  if (r.status === 401) { S.codigo = ''; guardar(); }
-  if (!r.ok) throw new Error(j.error || 'La IA no pudo responder. Intenta otra vez.');
+  // Un 401 de la copia solo dice que venció la sesión: el código guardado sigue sirviendo
+  if (r.status === 401) { anotarCuenta({ sesion: false }); if (!ruta.startsWith('copia')) { S.codigo = ''; guardar(); } }
+  if (!r.ok) throw Object.assign(new Error(j.error || 'La IA no pudo responder. Intenta otra vez.'), { estado: r.status });
   return j;
 }
 

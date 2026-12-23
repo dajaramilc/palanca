@@ -18,3 +18,6 @@
 
 /iconos/*
   Cache-Control: public, max-age=2592000
+
+/maniqui/*
+  Cache-Control: public, max-age=2592000

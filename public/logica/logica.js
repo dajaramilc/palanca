@@ -143,7 +143,7 @@ export function rachaDias(estado, ahora = Date.now()) {
   const d = new Date(ahora); d.setHours(12, 0, 0, 0);
   let huecos = 0, dias = 0, racha = 0;
   for (let i = 0; huecos <= 2 && i < 3660; i++, d.setDate(d.getDate() - 1)) {
-    if (activos.has(clave(d))) { dias++; racha = dias; huecos = 0; } else if (!enPausa(estado.pausas, d)) { huecos++; dias++; }
+    if (activos.has(clave(d))) { dias++; racha = dias; huecos = 0; } else if (i && !enPausa(estado.pausas, d)) { huecos++; dias++; } // hoy (i = 0) todavía se puede entrenar: no es descanso
   }
   return racha;
 }

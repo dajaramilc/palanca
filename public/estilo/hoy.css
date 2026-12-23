@@ -16,3 +16,7 @@
 .bienvenida p { margin-top: 14px; font-weight: 600; }
 .bienvenida .cuerda { position: absolute; bottom: 100%; width: 8px; height: 70vh; border-radius: 4px; background: linear-gradient(90deg, #8b90a6, #e6e9f2 40%, #7b8098); } .bienvenida .cuerda:nth-of-type(1) { left: 17%; } .bienvenida .cuerda:nth-of-type(2) { right: 17%; }
 body.saluda main, body.saluda #menu, body.saluda #pie { visibility: hidden; }
+.racha-hoy { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; }
+.racha-hoy svg { flex: none; width: 34px; height: 34px; color: var(--morado, #6b2fd9); }
+.racha-hoy b { display: block; font-size: 19px; line-height: 1.15; } .racha-hoy small { display: block; font-size: 14px; color: var(--tenue); }
+.racha-hoy.cero svg { opacity: .45; }
