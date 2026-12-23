@@ -5,6 +5,7 @@ import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, FAMILIAS, MUSCULOS, ZONAS } from '../datos/datos.js';
 import * as L from '../logica/logica.js';
 import * as P from '../logica/plan.js';
+import { aplicar, deshacer } from '../logica/acciones.js';
 import { nombreLibre } from '../logica/rutinas.js';
 import { soloHoy } from './hoy.js';
 
@@ -94,6 +95,8 @@ function sugerenciasCoach(estado, f) {
   else if (molestia) lista.push('Ármame un entreno de 25 minutos para hoy con mi equipo');
   else lista.push('¿Cuánta proteína necesito al día para mi objetivo?');
 
+  // 5. Los tipos de entreno: un consejo del plan y un cambio que el coach hace solo
+  lista.push('¿Qué plan de la semana me conviene: fuerza, mixto, circuito, cardio o movilidad?', 'Hoy estoy sin energía, cámbiame el entreno por movilidad');
   return lista;
 }
 
@@ -184,6 +187,17 @@ function tarjetaEntreno(entreno, idx, claveMsg) {
   </section>`;
 }
 
+// Lo que el coach cambió de verdad en la app. Deshacer solo vive mientras la app siga abierta
+function tarjetaCambios(c, claveMsg) {
+  if (!c?.hechas?.length && !c?.fallidas?.length) return '';
+  return `<section class="placa densa coach-cambios" data-k="cambios-${claveMsg}" role="status">
+    <h3>${c.deshecho ? 'Cambios deshechos' : c.hechas.length ? 'Cambios hechos' : 'No cambié nada'}</h3>
+    ${c.hechas.length ? `<ul class="lista">${c.hechas.map((t) => `<li class="fila">${icono(c.deshecho ? 'girar' : 'listo')}<span>${esc(t)}</span></li>`).join('')}</ul>` : ''}
+    ${c.fallidas.length ? `<div class="nota">${c.hechas.length ? '<p class="fuerte">Esto no se pudo:</p>' : ''}${c.fallidas.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
+    ${c.hechas.length && !c.deshecho ? `<div class="coach-entreno-botones"><button type="button" class="boton menta" data-a="${S.activa ? 'empezar' : 'ir'}" data-x="hoy">${icono('sigue')}${S.activa ? 'Seguir el entreno' : 'Ver en Hoy'}</button>${ui.deshacerCoach?.id === claveMsg ? `<button type="button" class="boton claro" data-a="deshacerCoach">${icono('girar')}Deshacer</button>` : ''}</div>` : ''}
+  </section>`;
+}
+
 function vistaConversacion() {
   const chat = Array.isArray(S.chat) ? S.chat : [];
   const f = S.perfil ? fuerza() : null;
@@ -197,7 +211,7 @@ function vistaConversacion() {
   if (!chat.length && !ui.enviando && !ui.errorChat) {
     return `${herramientas}<section class="placa densa coach-inicio" id="coach-cuerpo" data-k="inicio">
       <h2>¿En qué te ayudo hoy?</h2>
-      <p class="tenue">Pregunta sobre técnica, progresiones o nutrición, o pide un entreno adaptado para hoy.</p>
+      <p class="tenue">Pregunta sobre técnica, progresiones o nutrición, o pídele cambios: tu plan de la semana, el tipo de entreno de hoy o un ejercicio. Los hace al momento y los puedes deshacer.</p>
       <div class="coach-sugerencias">${sugs.map((q) => `<button type="button" class="coach-sug toca" data-a="sugeridaCoach" data-x="${esc(q)}"><span>${esc(q)}</span>${icono('sigue')}</button>`).join('')}</div>
     </section>`;
   }
@@ -217,7 +231,7 @@ function vistaConversacion() {
       <div class="coach-pie-msg">
         <button type="button" class="enlace coach-copiar" data-a="copiarCoach" data-x="${i}">${icono('copiar')}Copiar respuesta</button>
       </div>
-    </article>${m.entreno ? tarjetaEntreno(m.entreno, i, k) : ''}`;
+    </article>${tarjetaCambios(m.cambios, k)}${m.entreno ? tarjetaEntreno(m.entreno, i, k) : ''}`;
   }).join('');
 
   const pensando = ui.enviando
@@ -312,19 +326,22 @@ if (typeof window !== 'undefined') {
 async function consultarCoach() {
   if (ui.enviando) return;
   const plan = planActualSeguro();
-  const items = plan?.items || [];
+  const items = S.activa ? S.activa.items.map((i) => ({ ej: i.ej, series: i.series.filter((s) => s.t !== 'c').length, descanso: i.descanso })) : plan?.items || [];
   const disponibles = S.perfil ? P.disponibles(S, items) : [];
   const contexto = contextoCompleto(S, plan);
-  const mensajes = (S.chat || []).slice(-8).map((m) => ({ rol: m.rol, texto: m.texto }));
+  const mensajes = (S.chat || []).slice(-8).map((m) => ({ rol: m.rol, texto: m.texto + (m.cambios?.hechas.length ? `\n(${m.cambios.deshecho ? 'La persona deshizo estos cambios' : 'La app ya hizo estos cambios'}: ${m.cambios.hechas.join(' ')})` : '') }));
   ui.enviando = true;
   ui.errorChat = null;
   pintar();
   try {
     const r = await api('coach', { mensajes, contexto, items, disponibles });
+    const id = nuevoId('c'), acciones = Array.isArray(r.acciones) ? r.acciones : [], c = S.perfil && acciones.length ? aplicar(S, acciones, r.entreno) : null;
+    if (c?.deshacer) ui.deshacerCoach = { id, ...c.deshacer };
     S.chat.push({
-      id: nuevoId('c'), rol: 'coach', texto: r.texto || '',
+      id, rol: 'coach', texto: r.texto || '',
       fuentes: Array.isArray(r.fuentes) ? r.fuentes : [],
-      entreno: r.entreno || null, t: Date.now(),
+      entreno: acciones.some((x) => x.accion === 'usar_entreno') && c?.hechas.length ? null : r.entreno || null, t: Date.now(),
+      ...(c && { cambios: { hechas: c.hechas, fallidas: c.fallidas } }),
     });
     if (S.chat.length > MAX_CHAT) S.chat = S.chat.slice(-MAX_CHAT);
     guardar();
@@ -371,7 +388,7 @@ async function copiarTexto(texto) {
 function abrirHojaContexto() {
   abrir('Qué ve el coach', () => {
     const texto = contextoCompleto(S, planActualSeguro());
-    return `<p class="tenue">Tu nombre nunca se envía. Activa el interruptor si quieres incluir tus medidas corporales y tu resumen de nutrición de los últimos 7 días.</p>
+    return `<p class="tenue">Tu nombre nunca se envía. El coach solo cambia tu plan cuando se lo pides. Activa el interruptor si quieres incluir tus medidas corporales y tu resumen de nutrición de los últimos 7 días.</p>
       <label class="interruptor">
         <span>Compartir medidas y comida</span>
         <input type="checkbox" data-c="compartirCoach" ${S.ajustes.compartir ? 'checked' : ''}>
@@ -403,6 +420,13 @@ registrar({
     reintentarCoach: () => {
       if (!S.chat?.length || S.chat.at(-1).rol !== 'yo') return;
       consultarCoach();
+    },
+    deshacerCoach: () => {
+      const d = ui.deshacerCoach, m = S.chat?.find((x) => x.id === d?.id);
+      if (!m) return;
+      ui.deshacerCoach = null;
+      if (!deshacer(S, d)) { pintar(); return avisar('Ya cambiaste algo más después. Ajústalo desde Hoy o pídeselo al coach.'); }
+      m.cambios.deshecho = true; guardar(); pintar(); avisar('Todo quedó como antes.');
     },
     verContexto: abrirHojaContexto,
     verApunte: (x) => {

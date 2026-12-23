@@ -287,7 +287,9 @@ export function alternativas(estado, id, f = fuerza(estado)) {
 export function disponibles(estado, hoy) {
   const ids = Object.keys(FAMILIAS).map((f) => ejercicioDe(estado, f)?.id).filter(Boolean), f = fuerza(estado);
   const otros = Object.values(EJ).filter((e) => !e.fam && !e.propio && puede(estado.perfil, e) && vaConModo(estado.perfil, e) && (!e.nivel || e.nivel[0] <= (f.musculos[principal(e)]?.puntos ?? 15) + 15)).map((e) => e.id);
-  return [...new Set([...hoy.map((i) => i.ej).filter((id) => !EJ[id].propio), ...ids, ...otros])].slice(0, 140);
+  // Cardio y movilidad van antes: al final de la lista el corte los dejaba por fuera
+  const suaves = otros.filter((id) => !FUERZA.includes(EJ[id].tipo));
+  return [...new Set([...hoy.map((i) => i.ej).filter((id) => !EJ[id].propio), ...ids, ...suaves, ...otros])].slice(0, 180);
 }
 
 /* ---------- Calentamiento ---------- */

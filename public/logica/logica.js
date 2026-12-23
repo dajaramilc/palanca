@@ -240,6 +240,8 @@ export function contextoCoach(estado, plan) {
     perfil.metas?.length ? `Habilidades que persigue: ${nombre(perfil.metas, FAMILIAS)}.` : '', perfil.prioridad?.length ? `Músculos que prioriza: ${nombre(perfil.prioridad, MUSCULOS)}.` : '',
     `Niveles: ${niveles.join('; ')}.`, puntos.length ? `Fuerza por músculo (0 a 100, de menor a mayor): ${puntos.join(', ')}.` : '',
     semana.length ? `Series por músculo en 7 días: ${semana.join(', ')}.` : '', cuerpo.length ? `Cuerpo: ${cuerpo.join(', ')}.` : '',
+    plan?.tipo ? `Hoy toca: ${plan.toca}${plan.tipo !== plan.toca ? `, pero lo cambió por ${plan.tipo} solo por hoy` : ''}.${plan.programa ? ` Sigue el programa «${plan.programa.nombre}», semana ${plan.programa.semana} de ${plan.programa.semanas}.` : ''}` : '',
+    estado.activa ? `Está entrenando ahora: ${estado.activa.items.map((i) => `${EJ[i.ej]?.nombre} ${i.series.filter(vale).length} de ${i.series.filter((s) => s.t !== 'c').length} series`).join(', ')}.` : '',
     plan ? `Próximo entreno: ${plan.items.map((i) => `${EJ[i.ej].nombre} ${i.series} series`).join(', ')}.` : '',
     ult.length ? `Últimos entrenos:\n${ult.join('\n')}` : 'Aún no registra entrenos.',
   ].filter(Boolean).join('\n');

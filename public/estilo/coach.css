@@ -65,6 +65,9 @@
 .coach-entreno h3 { font-size: 22px; font-stretch: 88%; }
 .coach-entreno-botones { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 
+.coach-cambios { gap: 12px; } .coach-cambios h3 { font-size: 22px; font-stretch: 88%; }
+.coach-cambios li { justify-content: flex-start; gap: 10px; padding: 8px 0; } .coach-cambios li .icono { flex: none; color: var(--morado-texto); }
+
 /* Campo fijo abajo, siempre visible sobre el teclado en iPhone */
 .coach-barra {
   position: fixed; z-index: 6; left: 0; right: 0; bottom: var(--teclado, 0px);

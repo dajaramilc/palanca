@@ -6,6 +6,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ### Added
 
+- El coach hace cambios en la app cuando se lo pides: modo, plan de la semana, tipo de hoy, días, tiempo, lugar, equipo, molestias, metas, programas y ejercicios, también a mitad de un entreno. Muestra lo que cambió y se puede deshacer.
+- El coach conoce los tipos de entreno y ya recibe los ejercicios de cardio y movilidad en modo gym.
 - Plan de toda la semana por tipo: fuerza, mixto, circuito, cardio o movilidad. Se elige al empezar, en Hoy o en Ajustes.
 - Tipos de entreno en Hoy: fuerza, circuito, cardio y movilidad. Solo valen para ese día y no gastan el turno de fuerza ni las sesiones del programa.
 - Series de calentamiento con peso antes del primer ejercicio pesado de empuje, tirón y pierna. No cuentan para las marcas y se pueden saltar.

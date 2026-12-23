@@ -65,7 +65,7 @@ Una foto no es una báscula: la app muestra un rango. Las fórmulas están en [d
 
 ### Coach
 
-Un chat que busca en 75 apuntes de entrenamiento y cita los que usa. Puede proponerte un entreno y empezarlo.
+Un chat que busca en 75 apuntes de entrenamiento y cita los que usa. Puede proponerte un entreno y, si se lo pides, cambiar tu plan, el tipo de entreno de hoy o un ejercicio. Muestra cada cambio y se puede deshacer.
 
 ### Cuenta
 
