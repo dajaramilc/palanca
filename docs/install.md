@@ -195,7 +195,7 @@ Optional. Without it the app shows nothing about accounts. It needs the publishe
    To test on your computer also add `http://localhost:8787/api/cuenta/vuelta`. No JavaScript origins are needed.
 4. Put the client ID (ends in `.apps.googleusercontent.com`) in `GOOGLE_CLIENT_ID`, under `vars` in `wrangler.jsonc`, then `npm run deploy`. It is public. The client secret is not used: do not copy it.
 5. On the phone, open the app and tap «Continuar con Google» (or Perfil y ajustes, Cuenta). No code is needed. Each person who signs in gets a separate backup and separate notifications.
-6. Sharing your app? Also set `GEMINI_API_KEY_2` and `CODIGO_2` with `npx wrangler secret put`: whoever types that second code uses only the second key, not yours.
+6. Sharing your app? Also set `GEMINI_API_KEY_2` and `CODIGO_2` with `npx wrangler secret put`: whoever types that second code uses only the second key, not yours. For more people, use the same names ending in `_3`, `_4` and `_5`.
 7. AI spends your quota, so it only answers with the `CODIGO` (typed in the Coach) or on the main account: the first one to sign in from a phone where the code is already active.
 
 On an iPhone with the installed app, Google opens on top and ends on a page with a 6-digit number: close it, go back to Palanca and type it. It lasts 5 minutes and 5 attempts. Give it to nobody: whoever has it, plus the link you used, can reach your backup. If you got to Google through a link someone sent you, close the page.

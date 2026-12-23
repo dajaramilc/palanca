@@ -12,7 +12,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Tipos de entreno en Hoy: fuerza, circuito, cardio y movilidad. Solo valen para ese día y no gastan el turno de fuerza ni las sesiones del programa.
 - Series de calentamiento con peso antes del primer ejercicio pesado de empuje, tirón y pierna. No cuentan para las marcas y se pueden saltar.
 - En modo gym, Hoy ya no pregunta el lugar. En calistenia, el gimnasio usa barra, paralelas, banco, cajón, rueda y lastre, sin máquinas ni poleas.
-- Segundo código de acceso con su propia llave de IA (`CODIGO_2` y `GEMINI_API_KEY_2`), para compartir la app sin compartir el cupo.
+- Hasta cuatro códigos para invitados, cada uno con su propia llave de IA (`CODIGO_2` y `GEMINI_API_KEY_2`, hasta `_5`), para compartir la app sin compartir el cupo.
 - Traer comidas y peso de MyFitnessPal desde el ZIP o el CSV que exporta, con vista previa y deshacer.
 - Modo calistenia o gym: se elige al empezar y se cambia desde Hoy o Ajustes. El de gym arma de 2 a 6 días con máquinas, poleas, barra y mancuernas.
 - 40 ejercicios más (356 en total), casi todos de gimnasio, con su maniquí.
