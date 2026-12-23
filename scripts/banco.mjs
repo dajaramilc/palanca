@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import { semilla } from './semilla.mjs';
 const raiz = new URL('../public', import.meta.url).pathname, [pasos, salida = '.'] = process.argv.slice(2), V = process.env;
 fs.mkdirSync(salida, { recursive: true });
-const TIPOS = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
+const TIPOS = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => {
   const f = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(raiz) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(q.url === '/favicon.ico' ? 204 : 404); return r.end(); }

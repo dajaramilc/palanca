@@ -27,7 +27,8 @@ An installable calisthenics, gym and nutrition web app, in Spanish, designed for
 ### Exercises
 
 - 316 exercises across 13 progression ladders, called "palancas" (pull-up, front lever, planche, handstand, muscle-up, human flag and others), plus a catalog.
-- Animated stick figures drawn in SVG.
+- A 3D mannequin shows the key positions of every exercise.
+- Optional reminders for workouts, streak and meals, with three levels of insistence.
 - You can create your own exercises and routines.
 
 ### Guided workout

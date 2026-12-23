@@ -27,7 +27,8 @@ App web instalable de calistenia, gimnasio y nutrición, en español, pensada pa
 ### Ejercicios
 
 - 316 ejercicios en 13 escaleras de progresión, llamadas palancas (dominada, front lever, planche, pino, muscle-up, bandera y otras), más un catálogo.
-- Monigotes animados dibujados en SVG.
+- Un maniquí 3D muestra las posturas clave de cada ejercicio.
+- Notificaciones opcionales de entreno, racha y comida, con tres niveles de insistencia.
 - Puedes crear tus ejercicios y rutinas.
 
 ### Entreno guiado

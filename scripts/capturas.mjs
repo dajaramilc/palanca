@@ -13,7 +13,7 @@ export default async ({ p, foto, espera, abrir, ir, ctx }) => {
   for (const [menu, n] of [['Nutrición', 'nutricion'], ['Cuerpo', 'cuerpo'], ['Niveles', 'niveles'], ['Progreso', 'progreso']]) { await ir(menu); await espera(500); await foto(n); }
   await ir('Cuerpo'); await toca('[data-a=escanear]'); await foto('escaneo');
   await abrir(conComidas()); await p.getByRole('button', { name: /Empezar entreno/ }).first().tap(); await espera(1300); await foto('entreno');
-  await abrir(conComidas()); await toca('[data-a=ir][data-x=biblioteca]'); await foto('biblioteca');
+  await abrir(conComidas()); await toca('[data-a=programas]'); await toca('[data-a=biblio][data-x=ej]'); await foto('biblioteca');
 
   // Recorrido
   fs.mkdirSync(path.join(carpeta, 'demo'), { recursive: true });
