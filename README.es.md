@@ -13,7 +13,7 @@ App web instalable de calistenia, gimnasio y nutrición, en español, pensada pa
 
 <p align="center"><img src="docs/img/demo.webp" alt="Animación de un recorrido por Palanca: el plan del día, el entreno guiado y el progreso" width="300"></p>
 
-[Demo pública](https://dajaramilc.github.io/palanca/), sin las funciones de IA. La interfaz está solo en español.
+[Abrir la app](https://app.palanca.workers.dev) · [Demo](https://dajaramilc.github.io/palanca/), sin cuentas ni IA. La interfaz está solo en español.
 
 ## Qué hace
 
@@ -66,9 +66,16 @@ Una foto no es una báscula: la app muestra un rango. Las fórmulas están en [d
 
 Un chat que busca en 75 apuntes de entrenamiento y cita los que usa. Puede proponerte un entreno y empezarlo.
 
+### Cuenta
+
+- Cualquiera puede entrar con Google, si quiere. Los entrenos, medidas y comidas se copian solos y vuelven en un teléfono nuevo. Las fotos se quedan en el teléfono.
+- Cada persona tiene su espacio separado. Se puede volver a las últimas 5 versiones y eliminar la cuenta desde la app.
+- En la app pública, la IA solo funciona para su dueño o con un código de acceso. Para usar tu propia llave de Gemini o NVIDIA, sigue [Activar la IA con tu propia llave](docs/instalacion.md#activar-la-ia-con-tu-propia-llave).
+- [Política de privacidad](https://app.palanca.workers.dev/privacidad) y [términos de uso](https://app.palanca.workers.dev/terminos).
+
 ### Diseño
 
-Glassmorfismo con una escena 3D hecha en CSS, sin librerías, y transiciones 3D. Respeta la opción «reducir movimiento» del teléfono.
+Tema claro y oscuro: sigue al teléfono o se elige en Ajustes. Glassmorfismo con una escena 3D hecha en CSS, sin librerías, y transiciones 3D. Respeta la opción «reducir movimiento» del teléfono.
 
 ## Capturas
 
@@ -88,6 +95,11 @@ Glassmorfismo con una escena 3D hecha en CSS, sin librerías, y transiciones 3D.
 <td align="center" width="33%"><img src="docs/img/biblioteca.webp" alt="Biblioteca de ejercicios con las escaleras de progresión" width="100%"><br>Biblioteca</td>
 <td align="center" width="33%"><img src="docs/img/coach.webp" alt="Chat del coach con una respuesta que cita apuntes" width="100%"><br>Coach</td>
 </tr>
+<tr>
+<td align="center" width="33%"><img src="docs/img/hoy-oscuro.webp" alt="Pantalla Hoy en modo oscuro" width="100%"><br>Modo oscuro</td>
+<td align="center" width="33%"><img src="docs/img/entrada.webp" alt="Primera pantalla, con la opción de entrar con Google o seguir sin cuenta" width="100%"><br>Entrada</td>
+<td align="center" width="33%"><img src="docs/img/cuenta.webp" alt="Hoja de la cuenta con la copia, cerrar sesión y eliminar la cuenta" width="100%"><br>Cuenta</td>
+</tr>
 </table>
 
 ## Instalar en local
@@ -102,7 +114,7 @@ cp .dev.vars.example .dev.vars   # edita los dos valores
 npm run dev                      # http://localhost:8787
 ```
 
-`GEMINI_API_KEY` es gratis en [AI Studio](https://aistudio.google.com/apikey). `CODIGO` es un código que inventas para que nadie más gaste tu cupo de IA: usa minúsculas, números y guiones. Sin llave funciona todo menos el coach, el ajuste con IA, el análisis del escaneo y las comidas por foto o texto.
+`GEMINI_API_KEY` es gratis en [AI Studio](https://aistudio.google.com/apikey). `CODIGO` es un código que inventas para que nadie más gaste tu cupo de IA: usa minúsculas, números y guiones. En su lugar puedes usar `NVIDIA_API_KEY`, o las dos. Sin llave funciona todo menos el coach, el ajuste con IA, el análisis del escaneo y las comidas por foto o texto.
 
 La [guía de instalación](docs/instalacion.md) cubre Linux, macOS, Windows, el teléfono y los problemas comunes.
 
@@ -142,9 +154,13 @@ flowchart LR
     Indice[("Índices: apuntes y alimentos")]
     API --- Indice
   end
-  Gemini["API de Gemini"]
+  Gemini["API de Gemini, o NVIDIA"]
+  Cuentas[("Durable Objects: una copia por persona")]
+  Google["Entrar con Google"]
   Estaticos --> App
-  App -->|"con tu código"| API
+  App -->|"cuenta o código"| API
+  API --- Cuentas
+  App --> Google
   API --> Gemini
 ```
 
@@ -214,7 +230,6 @@ Lo que se envía pasa por tu Worker y llega a Google. Si configuras `NVIDIA_API_
 ## Hoja de ruta
 
 - Interfaz en inglés.
-- Sincronizar entre dispositivos.
 - Más apuntes para el coach.
 
 ## Cómo aportar

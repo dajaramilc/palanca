@@ -13,7 +13,7 @@ An installable calisthenics, gym and nutrition web app, in Spanish, designed for
 
 <p align="center"><img src="docs/img/demo.webp" alt="Animated walkthrough of Palanca: today's plan, the guided workout and progress" width="300"></p>
 
-[Public demo](https://dajaramilc.github.io/palanca/), without the AI features. The interface is in Spanish only.
+[Open the app](https://app.palanca.workers.dev) · [Demo](https://dajaramilc.github.io/palanca/), without accounts or AI. The interface is in Spanish only.
 
 ## What it does
 
@@ -66,9 +66,16 @@ A photo is not a scale: the app shows a range. Formulas are in [docs/nutricion.m
 
 A chat that searches 75 training notes and cites the ones it uses. It can propose a workout and start it.
 
+### Account
+
+- Optional Google sign-in, open to anyone. Workouts, measurements and meals are backed up automatically and come back on a new phone. Photos stay on the phone.
+- Each person gets separate storage. The last 5 versions can be restored, and the account can be deleted from the app.
+- On the public app, AI works only for its owner or with an access code. To use your own Gemini or NVIDIA key, follow [Turn on AI with your own key](docs/install.md#turn-on-ai-with-your-own-key).
+- [Privacy policy](https://app.palanca.workers.dev/privacidad) and [terms of use](https://app.palanca.workers.dev/terminos), in Spanish.
+
 ### Design
 
-Glassmorphism with a 3D scene made in CSS, no libraries, and 3D transitions. It honors the "reduce motion" setting.
+Light and dark themes: follow the phone or pick one in settings. Glassmorphism with a 3D scene made in CSS, no libraries, and 3D transitions. It honors the "reduce motion" setting.
 
 ## Screenshots
 
@@ -88,6 +95,11 @@ Glassmorphism with a 3D scene made in CSS, no libraries, and 3D transitions. It 
 <td align="center" width="33%"><img src="docs/img/biblioteca.webp" alt="Exercise library with the progression ladders" width="100%"><br>Library</td>
 <td align="center" width="33%"><img src="docs/img/coach.webp" alt="Coach chat with an answer that cites notes" width="100%"><br>Coach</td>
 </tr>
+<tr>
+<td align="center" width="33%"><img src="docs/img/hoy-oscuro.webp" alt="Today screen in the dark theme" width="100%"><br>Dark theme</td>
+<td align="center" width="33%"><img src="docs/img/entrada.webp" alt="First screen, with Google sign-in and the option to continue without an account" width="100%"><br>Sign in</td>
+<td align="center" width="33%"><img src="docs/img/cuenta.webp" alt="Account sheet with backup, sign out and delete account" width="100%"><br>Account</td>
+</tr>
 </table>
 
 ## Run it locally
@@ -102,7 +114,7 @@ cp .dev.vars.example .dev.vars   # edit both values
 npm run dev                      # http://localhost:8787
 ```
 
-`GEMINI_API_KEY` is free at [AI Studio](https://aistudio.google.com/apikey). `CODIGO` is an access code you make up so nobody else spends your AI quota: use lowercase letters, numbers and hyphens. Without a key everything works except the coach, AI workout adjustment, AI scan analysis and logging food by photo or text.
+`GEMINI_API_KEY` is free at [AI Studio](https://aistudio.google.com/apikey). `CODIGO` is an access code you make up so nobody else spends your AI quota: use lowercase letters, numbers and hyphens. You can use `NVIDIA_API_KEY` instead, or both. Without a key everything works except the coach, AI workout adjustment, AI scan analysis and logging food by photo or text.
 
 The [installation guide](docs/install.md) covers Linux, macOS, Windows, your phone and common problems.
 
@@ -142,9 +154,13 @@ flowchart LR
     Index[("Indexes: notes and foods")]
     API --- Index
   end
-  Gemini["Gemini API"]
+  Gemini["Gemini API, or NVIDIA"]
+  Accounts[("Durable Objects: one backup per person")]
+  Google["Google sign-in"]
   Assets --> App
-  App -->|"with your code"| API
+  App -->|"account or code"| API
+  API --- Accounts
+  App --> Google
   API --> Gemini
 ```
 
@@ -214,7 +230,6 @@ Whatever is sent goes through your Worker to Google. If you set `NVIDIA_API_KEY`
 ## Roadmap
 
 - English interface.
-- Sync between devices.
 - More coach notes.
 
 ## Contributing
