@@ -1,0 +1,12 @@
+/* Privacidad y términos: páginas de lectura, sin escena ni vidrio */
+.legal { max-width: 66ch; margin: 0 auto; padding: 0 20px; }
+header.legal { padding-top: calc(var(--arriba) + 22px); }
+header.legal a { display: inline-block; padding: 11px 0; }
+header.legal h1 { margin: 10px 0 8px; }
+header.legal p, footer.legal { color: var(--tenue); }
+main.legal h2 { margin: 34px 0 10px; }
+main.legal p, main.legal li { margin-top: 10px; line-height: 1.55; overflow-wrap: anywhere; }
+main.legal ul { padding-left: 22px; }
+footer.legal { margin-top: 38px; padding-bottom: calc(var(--abajo) + 44px); }
+.legales { text-align: center; }
+.legales a { display: inline-block; padding: 11px 8px; }

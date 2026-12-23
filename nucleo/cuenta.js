@@ -279,6 +279,14 @@ registrar({
       await sincronizar();
       avisar('Listo. Este teléfono ya usa tu cuenta.');
     }),
+    cuentaEliminar: () => hacer(async () => {
+      await libre();
+      await desactivar();
+      await api('cuenta', {}, 20000, 'DELETE');
+      olvidar();
+      anotarCuenta({ sinCuenta: true, de: undefined });
+      avisar('Eliminé tu cuenta del servidor. Tus datos siguen en este teléfono.');
+    }),
     cuentaBorrarNube: () => hacer(async () => {
       await libre();
       const r = await api('copia', {}, 30000, 'DELETE');

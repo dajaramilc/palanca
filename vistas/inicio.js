@@ -213,7 +213,9 @@ function entrada() {
   return `<header class="cabecera"><div><h1>Tu cuenta</h1></div></header>
     <section class="placa densa" data-k="cuenta"><h2>Guarda tu progreso</h2>
       <p>Tus entrenos, medidas y comidas se copian solos y vuelven si cambias de teléfono. Las fotos se quedan en este.</p>
-      ${espera ? `<p class="nota" role="status">${espera}</p><button type="button" class="enlace" data-a="cuentaSin">Seguir sin esperar</button>` : `<div class="pila">${bloqueEntrar(true)}</div>`}</section>`;
+      ${espera ? `<p class="nota" role="status">${espera}</p><button type="button" class="enlace" data-a="cuentaSin">Seguir sin esperar</button>` : `<div class="pila">${bloqueEntrar(true)}</div>`}</section>
+    <p class="tenue chico">Al continuar aceptas los términos de uso y la política de privacidad.</p>
+    <p class="legales tenue chico"><a href="privacidad.html">Política de privacidad</a><a href="terminos.html">Términos de uso</a></p>`;
 }
 
 registrar({

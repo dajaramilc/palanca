@@ -1,5 +1,5 @@
 // Coach: conversación con apuntes propios, propuestas de entreno y control de privacidad.
-import { S, $, ui, vista, hoy, fuerza, esc, plural, registrar, cabecera, pintar, guardar, abrir, avisar, api, ir, hayIA } from '../nucleo/nucleo.js';
+import { S, $, ui, vista, hoy, fuerza, esc, plural, registrar, cabecera, pintar, guardar, abrir, avisar, api, ir, hayIA, avisoIA } from '../nucleo/nucleo.js';
 import { voltear, quieto, LLEGA } from '../nucleo/movimiento.js';
 import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, FAMILIAS, MUSCULOS, ZONAS } from '../datos/datos.js';
@@ -151,13 +151,16 @@ function vistaSinCodigo() {
   return `<section class="placa densa coach-activar" id="coach-cuerpo" data-k="activar">
     <h2>Activar el coach</h2>
     <p>Responde dudas de calistenia, técnica y nutrición apoyado en apuntes propios y en tus registros. También puede armarte un entreno para hoy con lo que tienes a mano.</p>
+    ${avisoIA()}
+    <details class="pila"${ui.errorCodigo || ui.probandoCodigo ? ' open' : ''}><summary>Ya tengo un código de acceso</summary>
     <form class="pila" data-f="codigoCoach">
       <label class="campo">Código de acceso
         <input class="texto" type="password" name="codigo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe tu código" required ${ui.probandoCodigo ? 'disabled' : ''}>
       </label>
       ${ui.errorCodigo ? `<p class="coach-error" role="status">${esc(ui.errorCodigo)}</p>` : ''}
-      <button class="boton" type="submit" ${ui.probandoCodigo ? 'disabled' : ''}>${ui.probandoCodigo ? 'Comprobando código' : 'Activar coach'}</button>
+      <button class="boton claro" type="submit" ${ui.probandoCodigo ? 'disabled' : ''}>${ui.probandoCodigo ? 'Comprobando código' : 'Activar coach'}</button>
     </form>
+    </details>
   </section>`;
 }
 
