@@ -19,6 +19,7 @@ An installable calisthenics, gym and nutrition web app, in Spanish, designed for
 
 ### Plan
 
+- Two modes, calisthenics or gym, and four workout types: strength, circuit, cardio and mobility. Pick one for a single day or as the plan for the whole week.
 - Weekly rotation based on your training days, goal, equipment per place (home, park, gym), aches, priority muscles and up to 3 target skills.
 - Tells you why each workout is scheduled.
 - Weekly review that raises, lowers or deloads volume, and says why.
@@ -34,7 +35,7 @@ An installable calisthenics, gym and nutrition web app, in Spanish, designed for
 ### Guided workout
 
 - One exercise per screen: sets, weight, added load or assistance, optional RPE.
-- Warm-up, supersets and a rest timer with sound.
+- Warm-up, ramp-up sets before the first heavy lift, supersets and a rest timer with sound.
 - Stopwatch, EMOM, AMRAP and Tabata.
 - Keeps the screen on where the browser allows it, and works offline.
 
@@ -64,7 +65,7 @@ A photo is not a scale: the app shows a range. Formulas are in [docs/nutricion.m
 
 ### Coach
 
-A chat that searches 75 training notes and cites the ones it uses. It can propose a workout and start it.
+A chat that searches 75 training notes and cites the ones it uses. It knows the workout types, can propose a workout and, when you ask, acts as an agent inside the app: it changes your mode, weekly plan, today's workout type, days, time, place, equipment, aches, goals, programs or single exercises, even mid-workout. The app validates every change, shows what it did and lets you undo it. It cannot delete your history, meals or measurements.
 
 ### Account
 
@@ -75,7 +76,7 @@ A chat that searches 75 training notes and cites the ones it uses. It can propos
 
 ### Design
 
-Light and dark themes: follow the phone or pick one in settings. Glassmorphism with a 3D scene made in CSS, no libraries, and 3D transitions. It honors the "reduce motion" setting.
+Light, dark and Dark plus (pure black with purple details) themes: follow the phone or pick one in settings. Glassmorphism with a 3D scene made in CSS, no libraries, and 3D transitions. It honors the "reduce motion" setting.
 
 ## Screenshots
 

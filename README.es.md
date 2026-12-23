@@ -19,6 +19,7 @@ App web instalable de calistenia, gimnasio y nutrición, en español, pensada pa
 
 ### Plan
 
+- Dos modos, calistenia o gym, y cuatro tipos de entreno: fuerza, circuito, cardio y movilidad. Se elige uno para un día suelto o como plan de toda la semana.
 - Rotación semanal según los días que entrenas, tu objetivo, el equipo de cada lugar (casa, parque, gimnasio), tus molestias, los músculos que priorizas y hasta 3 habilidades meta.
 - Explica por qué toca cada entreno.
 - Revisión semanal que sube, baja o descarga volumen, y dice por qué.
@@ -35,7 +36,6 @@ App web instalable de calistenia, gimnasio y nutrición, en español, pensada pa
 
 - Un ejercicio por pantalla: series, kilos, lastre o ayuda y RPE opcional.
 - Calentamiento, series para llegar al peso de trabajo, superseries y descanso con sonido.
-- Cuatro tipos de entreno (fuerza, circuito, cardio y movilidad), para un día suelto o como plan de toda la semana.
 - Cronómetro, EMOM, AMRAP y Tabata.
 - Mantiene la pantalla encendida donde el navegador lo permite y funciona sin internet.
 
@@ -65,7 +65,7 @@ Una foto no es una báscula: la app muestra un rango. Las fórmulas están en [d
 
 ### Coach
 
-Un chat que busca en 75 apuntes de entrenamiento y cita los que usa. Puede proponerte un entreno y, si se lo pides, cambiar tu plan, el tipo de entreno de hoy o un ejercicio. Muestra cada cambio y se puede deshacer.
+Un chat que busca en 75 apuntes de entrenamiento y cita los que usa. Conoce los tipos de entreno, puede proponerte uno y, si se lo pides, actúa como un agente dentro de la app: cambia el modo, el plan de la semana, el tipo de hoy, los días, el tiempo, el lugar, el equipo, las molestias, las metas, los programas o un ejercicio, también a mitad de un entreno. La app revisa cada cambio, muestra lo que hizo y se puede deshacer. No puede borrar tu historial, tus comidas ni tus medidas.
 
 ### Cuenta
 
@@ -76,7 +76,7 @@ Un chat que busca en 75 apuntes de entrenamiento y cita los que usa. Puede propo
 
 ### Diseño
 
-Tema claro y oscuro: sigue al teléfono o se elige en Ajustes. Glassmorfismo con una escena 3D hecha en CSS, sin librerías, y transiciones 3D. Respeta la opción «reducir movimiento» del teléfono.
+Temas claro, oscuro y Dark plus (negro puro con detalles morados): sigue al teléfono o se elige en Ajustes. Glassmorfismo con una escena 3D hecha en CSS, sin librerías, y transiciones 3D. Respeta la opción «reducir movimiento» del teléfono.
 
 ## Capturas
 
