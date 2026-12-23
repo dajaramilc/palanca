@@ -5,7 +5,7 @@ import { icono, insignia, tono, figuraEj } from '../nucleo/dibujos.js';
 import { cuerpo, lados } from '../nucleo/mapa.js';
 import { mmss, cadaLatido, prepararSonido, sonar, hablar, despierta } from '../nucleo/tiempo.js';
 import { EJ, FAMILIAS, MUSCULOS } from '../datos/datos.js';
-import { sugerir, historial, seriesPorMusculo, vale } from '../logica/logica.js';
+import { sugerir, historial, seriesPorMusculo, vale, enMinutos, aMinutos } from '../logica/logica.js';
 import { minutos } from '../logica/plan.js';
 import * as E from '../logica/entreno.js';
 import { ficha } from './ejercicio.js';
@@ -19,9 +19,9 @@ const tipos = {
 const actual = () => S.activa.items[S.activa.i];
 const serie = () => actual().series[E.pendiente(actual())];
 const tiempo = (e) => e.unidad === 's';
-const medida = (e, r) => tiempo(e) ? plural(r, 'segundo', 'segundos') : plural(r, 'repetición', 'repeticiones');
+const medida = (e, r) => enMinutos(e) ? plural(aMinutos(r), 'minuto', 'minutos') : tiempo(e) ? plural(r, 'segundo', 'segundos') : plural(r, 'repetición', 'repeticiones');
 const carga = (e) => e.lastre?.ayuda ? 'Ayuda' : e.peso ? 'Peso' : 'Lastre';
-const barra = (e) => e.peso && (['banca', 'militar', 'sentadilla-barra', 'rumano'].includes(e.id) || /con barra/i.test(e.nombre));
+const cual = (it, j) => { const x = E.lugarDe(it, j); return `${x.c ? 'calentamiento' : 'serie'} ${x.n}`; };
 const valor = (v) => String(v || 0).replace('.', ',');
 const cambio = () => { guardar(); pintar(); };
 const principal = (accion, texto, signo, clase = '') => `<button class="boton pie-entreno ${clase}" data-a="${accion}">${icono(signo)}${texto}</button>`;
@@ -68,7 +68,7 @@ function contador(k, titulo, n) {
 function trabajo(a, it) {
   const e = EJ[it.ej], j = E.pendiente(it), s = it.series[j], sig = E.siguiente(a);
   const titulo = `<div class="titulo-serie"><button class="escenario toca" data-a="ejercicio" data-x="${esc(e.id)}" aria-label="Ver técnica de ${esc(e.nombre)}" data-k="${esc(e.id)}" data-fijo>${figuraEj(e, !quieto(), true)}</button>
-    <div><h1>${esc(e.nombre)}</h1><p class="fuerte" role="status">${s ? `Serie ${j + 1} de ${it.series.length}${s.t ? ', ' + tipos[s.t][0].toLowerCase() : ''}` : 'Sin series pendientes'}</p></div></div>`;
+    <div><h1>${esc(e.nombre)}</h1><p class="fuerte" role="status">${s ? `${E.lugarDe(it, j).c ? 'Calentamiento' : 'Serie'} ${E.lugarDe(it, j).n} de ${E.lugarDe(it, j).de}${s.t && s.t !== 'c' ? ', ' + tipos[s.t][0].toLowerCase() : ''}` : 'Sin series pendientes'}</p></div></div>`;
   if (!s) {
     const { hechas } = E.cuenta(a);
     return titulo + `<div class="centro cierre-series"><b class="num">${sig ? E.hechas(it) : hechas}</b><p>${sig ? 'Series hechas de este ejercicio' : 'Series hechas en el entreno'}</p></div>
@@ -77,10 +77,10 @@ function trabajo(a, it) {
   if (a.crono) return titulo + `<div data-fijo data-k="cuenta" class="esfera crono"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="1"/></svg><span role="status">Prepárate</span><b class="num">3</b><span>Meta de ${medida(e, s.r)}</span></div><button class="enlace" data-a="cancelarCuenta">Cancelar cuenta</button>`;
   const ultima = historial(S.sesiones, e.id)[0], motivo = sugerir(S, it.ej, it).motivo;
   const lastre = e.peso || e.lastre?.ayuda || s.kg || ui.lastre === it.ej;
-  return titulo + contador('r', tiempo(e) ? 'Segundos' : 'Repeticiones', s.r) +
+  return titulo + (enMinutos(e) ? contador('min', 'Minutos', aMinutos(s.r)) : contador('r', tiempo(e) ? 'Segundos' : 'Repeticiones', s.r)) +
     (lastre ? contador('kg', carga(e) + ' en kg', s.kg) : e.lastre ? '<button class="enlace" data-a="abrirLastre" aria-expanded="false">Añadir lastre</button>' : '') +
-    (barra(e) ? `<button class="enlace" data-a="verDiscos">${icono('hoy')}Discos por lado</button>` : '') +
-    `<div class="pista anterior">${ultima && !motivo.startsWith('Última vez') ? `<p>La última vez ${ultima.series.map((x) => x.r).join(', ')}${tiempo(e) ? ' s' : ''}</p>` : ''}<p>${esc(motivo.replace(/^Última vez/, 'La última vez'))}</p></div>`;
+    (E.conBarra(e) ? `<button class="enlace" data-a="verDiscos">${icono('hoy')}Discos por lado</button>` : '') +
+    (s.t === 'c' ? `<div class="pista anterior"><p>Sube de a poco hasta ${num(it.series.find((x) => x.t !== 'c')?.kg || 0, 2)} kg. No cuenta para tus marcas.</p></div><button class="enlace" data-a="saltarAproximacion">Saltar estas series</button>` : `<div class="pista anterior">${ultima && !motivo.startsWith('Última vez') ? `<p>La última vez ${ultima.series.map((x) => enMinutos(e) ? aMinutos(x.r) : x.r).join(', ')}${enMinutos(e) ? ' min' : tiempo(e) ? ' s' : ''}</p>` : ''}<p>${esc(motivo.replace(/^Última vez/, 'La última vez'))}</p></div>`);
 }
 
 function descansar(a, it) {
@@ -89,8 +89,8 @@ function descansar(a, it) {
   return `<h1>Descanso</h1>
     <div class="esfera reposo" data-k="pausa" data-fijo><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="1"/></svg><b class="num"></b><span>segundos</span></div>
     <div class="ajuste-pausa"><button class="ficha toca" data-a="estirar" data-x="-15" aria-label="Quitar 15 segundos">−15</button><button class="ficha toca" data-a="estirar" data-x="15" aria-label="Sumar 15 segundos">+15</button></div>
-    <p role="status">Sigue: <b>${esc(e.nombre)}</b>, serie ${E.pendiente(it) + 1}, ${medida(e, serie().r)}${serie().kg ? ' con ' + num(serie().kg, 2) + ' kg' : ''}</p>
-    ${S.ajustes.rpe ? `<fieldset class="esfuerzo"><legend>${t ? '¿Cuánto más aguantabas?' : '¿Cuántas más podías hacer?'}</legend><div class="opciones">${opciones.map((o, k) => `<button class="ficha toca" data-a="esfuerzoSerie" data-x="${6 + k}" aria-pressed="${s.rpe === 6 + k}">${o}</button>`).join('')}</div></fieldset>` : ''}`;
+    <p role="status">Sigue: <b>${esc(e.nombre)}</b>, ${cual(it, E.pendiente(it))}, ${medida(e, serie().r)}${serie().kg ? ' con ' + num(serie().kg, 2) + ' kg' : ''}</p>
+    ${S.ajustes.rpe && s.t !== 'c' && EJ[hecho.ej].tipo !== 'movilidad' ? `<fieldset class="esfuerzo"><legend>${t ? '¿Cuánto más aguantabas?' : '¿Cuántas más podías hacer?'}</legend><div class="opciones">${opciones.map((o, k) => `<button class="ficha toca" data-a="esfuerzoSerie" data-x="${6 + k}" aria-pressed="${s.rpe === 6 + k}">${o}</button>`).join('')}</div></fieldset>` : ''}`;
 }
 
 function lista(a, it) {
@@ -98,7 +98,7 @@ function lista(a, it) {
   return `<section class="placa lista-series" data-k="series-${esc(e.id)}"><h2>Series de ${esc(e.nombre.toLowerCase())}</h2>
     <ol class="lista">${it.series.map((s, j) => {
       const ahora = j === E.pendiente(it);
-      return `<li data-k="s${j}"><button class="item toca" data-a="editarSerie" data-x="${j}" ${ahora ? 'aria-current="step"' : ''} ${a.crono ? 'disabled' : ''}><span class="num">${j + 1}</span><span class="cuerpo-item"><b>${medida(e, s.r)}${s.kg ? `, ${num(s.kg, 2)} kg${e.lastre?.ayuda ? ' de ayuda' : ''}` : ''}</b><span class="chico tenue">${[s.t && tipos[s.t][0], s.rpe && 'Esfuerzo ' + s.rpe].filter(Boolean).join(', ')}</span></span>
+      return `<li data-k="s${j}"><button class="item toca" data-a="editarSerie" data-x="${j}" ${ahora ? 'aria-current="step"' : ''} ${a.crono ? 'disabled' : ''}><span class="num">${s.t === 'c' ? 'C' : E.lugarDe(it, j).n}</span><span class="cuerpo-item"><b>${medida(e, s.r)}${s.kg ? `, ${num(s.kg, 2)} kg${e.lastre?.ayuda ? ' de ayuda' : ''}` : ''}</b><span class="chico tenue">${[s.t && tipos[s.t][0], s.rpe && 'Esfuerzo ' + s.rpe].filter(Boolean).join(', ')}</span></span>
         <span class="estado-serie ${s.ok ? 'hecha' : ''}">${icono(s.ok ? 'listo' : ahora ? 'empezar' : 'reloj')}${s.ok ? 'Hecha' : ahora ? 'Ahora' : 'Pendiente'}</span></button></li>`;
     }).join('')}</ol>
     <button class="enlace" data-a="otraSerie">${icono('mas')}Agregar serie</button>
@@ -118,7 +118,7 @@ function pie() {
   if (!a) return volverHoy();
   if (!actual()) return principal('buscarEnEntreno', 'Agregar ejercicio', 'mas');
   if (a.calienta) return principal('aTrabajar', 'Empezar las series', 'empezar');
-  if (a.pausa) return principal('aTrabajar', 'Empezar la serie ' + (E.pendiente(actual()) + 1), 'empezar', 'menta');
+  if (a.pausa) return principal('aTrabajar', E.lugarDe(actual(), E.pendiente(actual())).c ? 'Seguir calentando' : 'Empezar la ' + cual(actual(), E.pendiente(actual())), 'empezar', 'menta');
   if (a.crono) return principal('anotarSerie', 'Parar y anotar', 'pausa');
   if (E.completo(a)) return principal('cerrarEntreno', 'Terminar entreno', 'listo', 'menta');
   if (!serie()) return principal('irSiguiente', 'Siguiente ejercicio', 'sigue');
@@ -168,8 +168,10 @@ function latido() {
     else if (!r.segundos) sonar();
     else if (r.meta && !a.avisoMeta) { sonar(2, 1120, .3); a.avisoMeta = true; guardar(); }
     cifra.toggleAttribute('data-largo', r.segundos > 999);
-    cifra.textContent = r.prepara || r.segundos;
-    $('span', esfera).textContent = r.prepara ? 'Prepárate' : r.meta ? 'Meta cumplida' : 'Segundos';
+    const largo = enMinutos(EJ[actual().ej]);
+    if (largo && !r.prepara) cifra.toggleAttribute('data-largo', true);
+    cifra.textContent = r.prepara || (largo ? mmss(r.segundos) : r.segundos);
+    $('span', esfera).textContent = r.prepara ? 'Prepárate' : r.meta ? 'Meta cumplida' : largo ? 'Minutos' : 'Segundos';
     aro.style.strokeDashoffset = Math.max(0, 1 - r.segundos / serie().r);
   }
 }
@@ -234,7 +236,7 @@ function discos() {
 
 function editar(j) {
   const it = actual(), e = EJ[it.ej], s = it.series[j];
-  abrir('Serie ' + (+j + 1), `<form class="pila" data-f="corregirSerie" data-j="${j}">
+  abrir(cual(it, j).replace(/^./, (x) => x.toUpperCase()), `<form class="pila" data-f="corregirSerie" data-j="${j}">
     <div class="fila"><label class="campo">${tiempo(e) ? 'Segundos' : 'Repeticiones'}<input class="texto" name="r" inputmode="numeric" required value="${s.r}"></label>
     ${e.peso || e.lastre ? `<label class="campo">${carga(e)} en kg<input class="texto" inputmode="decimal" name="kg" value="${valor(s.kg)}"></label>` : ''}</div>
     <label class="campo">Esfuerzo<select class="texto" name="rpe"><option value="">Sin anotar</option>${[6, 7, 8, 9, 10].map((n) => `<option ${n === s.rpe ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -346,11 +348,13 @@ registrar({
     irDisco, irSiguiente: () => irDisco(E.siguiente(S.activa).i),
     calentar: (j) => { const c = S.activa.calienta[j]; c.ok = !c.ok; cambio(); },
     aTrabajar: () => { prepararSonido(); S.activa.calienta = null; S.activa.pausa = null; girar(); },
+    saltarAproximacion: () => { E.saltarAproximacion(actual()); girar(); },
     abrirLastre: () => { ui.lastre = actual().ej; pintar(); },
     ajustarCifra: (x) => {
-      const [k, p] = x.split(','), s = serie(), n = E.cantidad(k, s[k], Number(p));
+      const [k, p] = x.split(','), s = serie(), n = k === 'min' ? E.cantidad('r', aMinutos(s.r), Number(p)) : E.cantidad(k, s[k], Number(p));
       if (n === null) return avisar('Usa una cifra de hasta 9999.');
-      s[k] = n; cambio();
+      if (k === 'min') s.r = Math.min(9999, n * 60); else s[k] = n;
+      cambio();
     },
     verDiscos: () => abrir('Discos por lado', discos),
     barraKg: (n) => { ui.barra = Number(n); pintar(); },
@@ -391,10 +395,11 @@ registrar({
   cambios: {
     ritmoSerie: (v) => { actual().descanso = Number(v); cambio(); },
     cifraEntreno: (v, el) => {
-      const s = serie(), n = E.cantidad(el.name, v);
+      const s = serie(), min = el.name === 'min', n = E.cantidad(min ? 'r' : el.name, v);
       if (n === null) avisar('Revisa la cifra. Usa hasta 9999 y solo decimales en kilos.');
+      else if (min) s.r = Math.min(9999, n * 60);
       else s[el.name] = n;
-      el.value = valor(s[el.name]); cambio();
+      el.value = valor(min ? aMinutos(s.r) : s[el.name]); cambio();
     },
   },
   entradas: {

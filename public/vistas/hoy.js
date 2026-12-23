@@ -33,16 +33,17 @@ function semana() {
 
 const fila = (i) => {
   const e = EJ[i.ej], s = L.sugerir(S, i.ej, i);
-  return `<li data-k="${i.ej}"><button class="item toca" data-a="ejercicio" data-x="${i.ej}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${s.motivo}</span></span><span class="dato num">${i.series} × ${s.r}${uni(e)}</span></button></li>`;
+  return `<li data-k="${i.ej}"><button class="item toca" data-a="ejercicio" data-x="${i.ej}">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${s.motivo}</span></span><span class="dato num">${L.enMinutos(e) ? `${L.aMinutos(s.r)} min` : `${i.series} × ${s.r}${uni(e)}`}</span></button></li>`;
 };
 
-const lugares = Object.keys(LUGARES), modos = Object.keys(P.MODOS);
+const lugares = Object.keys(LUGARES), modos = Object.keys(P.MODOS), tipos = Object.keys(P.TIPOS);
 // Calistenia o gym: se ve al abrir la app y cambia el plan completo
 const modo = () => `<section class="placa modo-hoy" data-k="modo"><div class="segmentos" style="--n:2;--i:${modos.indexOf(S.perfil.modo)}" role="group" aria-label="Modo de entreno">${modos.map((m) => `<button data-a="modo" data-x="${m}" aria-pressed="${m === S.perfil.modo}">${P.MODOS[m]}</button>`).join('')}</div></section>`;
 function entreno() {
   const t = hoy(), hechoHoy = S.sesiones.some((s) => L.clave(s.fecha) === L.clave(Date.now()));
   return `<section class="placa densa" id="entreno-hoy" data-k="entreno">
     <div><h2 class="titulo-entreno">${esc(t.nombre)}</h2><p class="tenue">${hechoHoy ? 'Ya entrenaste hoy. Esto es lo que sigue: ' : ''}${plural(t.items.length, 'ejercicio', 'ejercicios')}, unos <span class="num">${P.minutos(t.items)}</span> minutos${t.programa ? `. ${esc(t.programa.nombre)}, semana ${t.programa.semana} de ${t.programa.semanas}` : ''}</p></div>
+    <div class="segmentos tipo-hoy" style="--n:4;--i:${tipos.indexOf(t.tipo)}" role="group" aria-label="Tipo de entreno de hoy">${tipos.map((x) => `<button data-a="tipoHoy" data-x="${x}" aria-pressed="${x === t.tipo}">${P.TIPOS[x]}</button>`).join('')}</div>
     ${S.perfil.modo === 'gym' ? '' : `<div class="segmentos" style="--n:3;--i:${lugares.indexOf(S.perfil.lugar)}" role="group" aria-label="Dónde entrenas hoy">${lugares.map((l) => `<button data-a="lugar" data-x="${l}" aria-pressed="${l === S.perfil.lugar}">${LUGARES[l]}</button>`).join('')}</div>`}
     ${t.motivo ? `<div class="nota"><p>${esc(t.motivo)}</p><button class="enlace" data-a="quitarAjuste">Volver al plan original</button></div>` : ''}
     ${t.items.length ? `<ul class="lista">${t.items.map(fila).join('')}</ul><button class="boton" data-a="empezar">${icono('empezar')}${S.activa ? 'Seguir el entreno' : 'Empezar entreno'}</button>
@@ -75,6 +76,7 @@ registrar({
       const p = P.programaDe(S);
       if (p && !p.fin) avisar(`Sigues en «${p.nombre}». El modo se nota cuando lo termines o lo dejes.`);
     },
+    tipoHoy: (x) => { const de = hoy().tipo; if (x === de) return; voltear('#entreno-hoy', () => { soloHoy({ tipo: x, ajuste: null, cambios: {} }); pintar(); }, 'Y', tipos.indexOf(x) > tipos.indexOf(de) ? 1 : -1); },
     lugar: (l) => { if (l === S.perfil.lugar) return; voltear('#entreno-hoy', () => { S.perfil.lugar = l; S.perfil.antes = null; S.perfil.equipo = S.perfil.lugares[l]; if (S.hoy) S.hoy.ajuste = null; guardar(); pintar(); }, 'Y', lugares.indexOf(l) > lugares.indexOf(S.perfil.lugar) ? 1 : -1); },
     energia: () => { soloHoy({ energia: hoy().energia === 'baja' ? null : 'baja' }); pintar(); },
     hojaTiempo: () => abrir('Cuánto tiempo tienes', () => `<p class="tenue">Quito series, y al final ejercicios, hasta que quepa. Solo vale para hoy.</p><div class="opciones">${[20, 30, 45, 60, 0].map((m) => `<button class="ficha" data-a="tiempo" data-x="${m}" aria-pressed="${hoy().limite === m}">${m ? `${m} minutos` : 'Sin límite'}</button>`).join('')}</div>`),

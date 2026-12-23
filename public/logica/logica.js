@@ -49,11 +49,15 @@ export function avance(estado, fam) {
   return (n + entre((mejor - ej.min) / (ej.max - ej.min), 0.1, 1)) / pasos.length;
 }
 
+// El cardio largo se mide en minutos; lo demás, en segundos
+export const enMinutos = (e) => e.unidad === 's' && e.min >= 300;
+export const aMinutos = (r) => Math.max(1, Math.round(r / 60));
+
 // Qué hacer hoy en un ejercicio según lo último que se hizo. rango: mínimo y máximo si el programa pide otros
 export function sugerir(estado, id, rango) {
-  const e = EJ[id], min = rango?.min || e.min, max = rango?.max || e.max, u = e.unidad === 's' ? ' s' : '';
+  const e = EJ[id], min = rango?.min || e.min, max = rango?.max || e.max, u = e.unidad === 's' ? ' s' : '', dice = (r) => (enMinutos(e) ? `${aMinutos(r)} min` : r + u);
   const [ult, ant] = historial(estado.sesiones, id).map((h) => ({ ...h, series: h.series.filter((s) => s.t !== 'd') })).filter((h) => h.series.length);
-  if (!ult) return { r: min, kg: null, motivo: `Primera vez: busca ${min}${u} con buena técnica` };
+  if (!ult) return { r: min, kg: null, motivo: enMinutos(e) ? `Primera vez: ${dice(min)} a ritmo cómodo` : `Primera vez: busca ${min}${u} con buena técnica` };
   const kg = Math.max(0, ...ult.series.map((s) => s.kg || 0)) || null, minimo = Math.min(...ult.series.map((s) => s.r));
   const esfuerzo = media(ult.series.map((s) => s.rpe).filter(Boolean));
   const conPeso = e.peso || (kg && e.lastre && !e.lastre.ayuda);
@@ -66,7 +70,7 @@ export function sugerir(estado, id, rango) {
     if (conPeso && kg) return { r: min, kg: Math.max(2.5, Math.floor((kg * 0.9) / 2.5) * 2.5), motivo: 'Dos sesiones cortas: baja el peso y vuelve a subir' };
     return { r: min, kg, motivo: e.paso > 0 ? 'Dos sesiones cortas: prueba el escalón anterior' : 'Dos sesiones cortas: descansa más entre series', bajar: true };
   }
-  const hizo = `Última vez ${ult.series.map((s) => s.r + u).join(', ')}${kg ? ` con ${String(kg).replace('.', ',')} kg` : ''}`;
+  const hizo = `Última vez ${ult.series.map((s) => dice(s.r)).join(', ')}${kg ? ` con ${String(kg).replace('.', ',')} kg` : ''}`;
   if (esfuerzo >= 9.5) return { r: entre(minimo, min, max), kg, motivo: `${hizo}, al límite. Repite y busca que cueste menos` };
   const paso = (u ? 2 : 1) * (esfuerzo && esfuerzo <= 6.5 ? 2 : 1);
   return { r: entre(minimo + paso, min, max), kg, motivo: hizo };

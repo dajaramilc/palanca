@@ -5,6 +5,7 @@ import { calentamiento, disponibles } from './plan.js';
 import { fuerza, rangoDe } from './rangos.js';
 
 const suma = (l) => l.reduce((a, b) => a + b, 0);
+const FUERZA = ['empuje', 'tiron', 'pierna', 'core'];
 export const RITMOS = [30, 45, 60, 75, 90, 120, 150, 180, 240];
 
 /* ---------- Armar ---------- */
@@ -13,9 +14,36 @@ const armar = (estado, it) => ({
   ej: it.ej, descanso: it.descanso || 90, ...(it.min && { min: it.min, max: it.max }), ...(it.g && { g: it.g }),
   series: Array.from({ length: it.series }, () => serieNueva(estado, it)),
 });
-export function empezar(estado, { nombre, items, programa, rutina }, ahora = Date.now()) {
-  const c = calentamiento(estado, items);
-  return { nombre, inicio: ahora, ultima: ahora, programa: programa?.id || null, rutina: rutina || null, i: 0, pausa: null, calienta: c.length ? c : null, nota: '', items: items.map((i) => armar(estado, i)) };
+// Series para llegar al peso de hoy: suben de a poco y no cuentan para las marcas
+export const conBarra = (e) => !!e.peso && (['banca', 'militar', 'sentadilla-barra', 'rumano'].includes(e.id) || /con barra/i.test(e.nombre));
+export function aproximacion(e, kg) {
+  if (e.unidad !== 'r' || !FUERZA.includes(e.tipo) || !kg) return [];
+  if (!e.peso) return e.lastre && !e.lastre.ayuda && kg >= 10 ? [{ r: 5, kg: null, t: 'c', ok: false }] : [];
+  const barra = conBarra(e), paso = barra ? 5 : 2.5, l = [];
+  for (const [parte, r] of kg >= 70 ? [[0.25, 10], [0.5, 5], [0.75, 3]] : kg >= 40 ? [[0.5, 8], [0.75, 4]] : kg >= 20 ? [[0.6, 8]] : []) {
+    const x = Math.max(barra ? 20 : 2.5, Math.round((kg * parte) / paso) * paso);
+    if (x < kg && x > (l.at(-1)?.kg || 0)) l.push({ r, kg: x, t: 'c', ok: false });
+  }
+  return l;
+}
+// Solo el primer ejercicio con peso de cada tipo (empuje, tirón, pierna): los demás llegan ya calientes
+function conAproximacion(items) {
+  const listos = new Set();
+  for (const it of items) {
+    const e = EJ[it.ej], previas = it.g || listos.has(e.tipo) ? [] : aproximacion(e, it.series[0]?.kg);
+    if (previas.length) { it.series.unshift(...previas); listos.add(e.tipo); }
+  }
+  return items;
+}
+export const saltarAproximacion = (it) => { it.series = it.series.filter((s) => s.ok || s.t !== 'c'); };
+// Cómo se llama una serie: las de calentamiento se cuentan aparte
+export function lugarDe(it, j) {
+  const c = it.series[j]?.t === 'c', suyas = it.series.filter((s) => (s.t === 'c') === c);
+  return { c, n: suyas.indexOf(it.series[j]) + 1, de: suyas.length };
+}
+export function empezar(estado, { nombre, items, programa, rutina, tipo }, ahora = Date.now()) {
+  const c = tipo === 'movilidad' ? [] : calentamiento(estado, items);
+  return { nombre, inicio: ahora, ultima: ahora, programa: programa?.id || null, rutina: rutina || null, ...(tipo && tipo !== 'fuerza' && { tipo }), i: 0, pausa: null, calienta: c.length ? c : null, nota: '', items: conAproximacion(items.map((i) => armar(estado, i))) };
 }
 // Repite una sesión pasada con las mismas series; los pesos y repeticiones salen de lo que toca hoy
 export const desdeSesion = (s) => ({ nombre: s.nombre, items: s.items.filter((i) => EJ[i.ej]).map((i) => ({ ej: i.ej, series: Math.max(1, i.series.filter((x) => x.t !== 'c').length), descanso: EJ[i.ej].habilidad ? 120 : 90, ...(i.g && { g: i.g }) })) });
@@ -46,7 +74,7 @@ export function marcar(a, i, j, ahora = Date.now()) {
   if (!sig) { a.pausa = null; return null; }
   const otro = a.items[sig.i], mismaRonda = it.g && otro.g === it.g && sig.i !== i && hechas(otro) < hechas(it);
   const seguida = sig.i === i && otro.series[sig.j].t === 'd'; // descendente: se baja el peso y se sigue
-  a.pausa = mismaRonda || seguida ? null : { de: [i, j], ini: ahora, fin: ahora + it.descanso * 1000 };
+  a.pausa = mismaRonda || seguida ? null : { de: [i, j], ini: ahora, fin: ahora + (s.t === 'c' ? Math.min(60, it.descanso) : it.descanso) * 1000 };
   a.i = sig.i;
   return { ...sig, descansa: !!a.pausa };
 }
@@ -86,7 +114,8 @@ export function quitarConDeshacer(a, i) {
 // Cambia un ejercicio por otro. Si ya tenía series hechas, se quedan guardadas y el nuevo entra después con las que faltan
 export function reemplazar(estado, a, ej, por) {
   const i = a.items.findIndex((x) => x.ej === ej), it = a.items[i], listas = it.series.filter((s) => s.ok);
-  const nuevo = armar(estado, { ej: por, series: Math.max(1, it.series.length - listas.length), descanso: it.descanso, g: it.g });
+  const faltan = it.series.filter((s) => !s.ok), nuevo = armar(estado, { ej: por, series: Math.max(1, faltan.filter((s) => s.t !== 'c').length), descanso: it.descanso, g: it.g });
+  if (faltan.some((s) => s.t === 'c')) nuevo.series.unshift(...aproximacion(EJ[por], nuevo.series[0].kg));
   if (listas.length) { it.series = listas; delete it.g; a.items.splice(i + 1, 0, nuevo); a.i = i + 1; } else { a.items[i] = nuevo; a.i = i; }
   a.pausa = null; juntar(a);
 }
@@ -163,7 +192,8 @@ export function guardarSesion(estado, ahora = Date.now()) {
   const a = estado.activa, fin = terminar(estado, ahora);
   if (!fin) return null;
   if (!a.rutina) {
-    if (!a.programa) estado.turno++;
+    // Cardio, circuito y movilidad no gastan el turno de fuerza ni una sesión del programa
+    if (!a.programa) estado.turno += a.tipo ? 0 : 1;
     else if (estado.programa?.id === a.programa) estado.programa.hechas++;
     if (estado.hoy?.dia === clave(a.inicio)) estado.hoy = null;
   }
