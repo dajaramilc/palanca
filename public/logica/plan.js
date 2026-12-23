@@ -4,15 +4,17 @@ import { PROGRAMAS } from '../datos/programas.js';
 import { fuerza, puntosDe, pesoEn, GRUPOS, grupoDe } from './rangos.js';
 import { pasoActual, seriesPorMusculo, recuperacion, historial, inicioSemana, semanaAntes, entreFechas, clave, media, vale, enLista, DIA } from './logica.js';
 
+// Calistenia. Al final van los complementos del gimnasio: barra, paralelas, banco, cajón, rueda y lastre, sin máquinas.
+// Cada puesto es una lista: entra el primero que se pueda hacer y no quede grande
 const DIAS = {
-  completoA: ['Cuerpo completo A', ['front', 'dominada', 'flexion', 'pierna', 'core'], ['lateral', 'curl', 'talones']],
-  completoB: ['Cuerpo completo B', ['pino', 'fondo', 'remo', 'posterior', 'core'], ['rumano', 'face-pull', 'triceps-polea']],
-  torsoA: ['Torso A', ['muscleup', 'dominada', 'fondo', 'remo', 'flexion'], ['lateral', 'curl', 'triceps-polea']],
-  torsoB: ['Torso B', ['pino', 'front', 'flexion', 'dominada', 'fondo'], ['banca', 'remo-polea', 'face-pull']],
-  piernaA: ['Pierna y abdomen A', ['pierna', 'posterior', 'core'], ['sentadilla-barra', 'talones', 'rumano']],
-  piernaB: ['Pierna y abdomen B', ['posterior', 'pierna', 'planche', 'core'], ['rumano', 'talones', 'sentadilla-barra']],
-  empuje: ['Empuje', ['planche', 'pino', 'fondo', 'flexion'], ['banca', 'lateral', 'triceps-polea']],
-  tiron: ['Tirón', ['muscleup', 'front', 'dominada', 'remo'], ['face-pull', 'curl', 'jalon']],
+  completoA: ['Cuerpo completo A', ['front', 'dominada', 'flexion', 'pierna', 'core'], [['dom-lastre', 'dom-supina', 'dom-neutra', 'dom-escapular'], ['subida-cajon', 'sentadilla-cajon'], ['rueda-abdominal', 'rodillas-silla']]],
+  completoB: ['Cuerpo completo B', ['pino', 'fondo', 'remo', 'posterior', 'core'], [['fondo-lastre', 'triceps-banco'], ['hiperextension', 'empuje-cadera-banco'], ['rueda-abdominal', 'rodillas-silla']]],
+  torsoA: ['Torso A', ['muscleup', 'dominada', 'fondo', 'remo', 'flexion'], [['dom-supina', 'dom-neutra', 'dom-escapular'], ['extension-triceps-peso-corporal', 'triceps-banco'], ['flex-declinada', 'flex-declive-diamante']]],
+  torsoB: ['Torso B', ['pino', 'front', 'flexion', 'dominada', 'fondo'], [['fondo-lastre', 'flex-declinada'], ['dom-lastre', 'dom-ancha', 'dom-neutra', 'dom-escapular'], ['extension-triceps-peso-corporal', 'triceps-banco']]],
+  piernaA: ['Pierna y abdomen A', ['pierna', 'posterior', 'core'], [['subida-cajon', 'sentadilla-cajon'], ['hiperextension', 'empuje-cadera-banco'], ['rueda-abdominal', 'rodillas-silla']]],
+  piernaB: ['Pierna y abdomen B', ['posterior', 'pierna', 'planche', 'core'], [['empuje-cadera-banco', 'hiperextension'], ['bajada-escalon', 'sentadilla-cajon'], ['rodillas-silla', 'rueda-abdominal']]],
+  empuje: ['Empuje', ['planche', 'pino', 'fondo', 'flexion'], [['fondo-lastre', 'flex-declinada'], ['extension-triceps-peso-corporal', 'triceps-banco'], ['flex-declive-diamante', 'flex-declinada']]],
+  tiron: ['Tirón', ['muscleup', 'front', 'dominada', 'remo'], [['dom-lastre', 'dom-ancha', 'dom-supina', 'dom-escapular'], ['dom-neutra', 'dom-supina'], ['rueda-abdominal', 'rodillas-silla']]],
 };
 const SEMANAS = {
   2: ['completoA', 'completoB'], 3: ['completoA', 'completoB'], 4: ['torsoA', 'piernaA', 'torsoB', 'piernaB'],
@@ -35,10 +37,10 @@ const SEMANAS_GYM = {
   5: ['gymEmpuje', 'gymTiron', 'gymPiernaA', 'gymTorsoB', 'gymPiernaB'], 6: ['gymEmpuje', 'gymTiron', 'gymPiernaA', 'gymTorsoB', 'gymPiernaB', 'gymTorsoA'],
 };
 export const MODOS = { calistenia: 'Calistenia', gym: 'Gym' };
-// Cambia el modo. Al pasar a gym sin pesas a la mano se va al gimnasio; al volver, al lugar de antes
+// Cambia el modo. El de gym siempre es en el gimnasio; al volver a calistenia, vuelve el lugar de antes
 export function ponerModo(perfil, modo) {
   perfil.modo = modo;
-  if (modo === 'gym' && !perfil.equipo.some((k) => k === 'gimnasio' || k === 'mancuernas')) { perfil.antes = perfil.lugar; perfil.lugar = 'gimnasio'; }
+  if (modo === 'gym' && perfil.lugar !== 'gimnasio') { perfil.antes = perfil.lugar; perfil.lugar = 'gimnasio'; }
   else if (modo === 'calistenia' && perfil.antes) { perfil.lugar = perfil.antes; perfil.antes = null; }
   perfil.equipo = [...perfil.lugares[perfil.lugar]];
 }
@@ -48,6 +50,10 @@ export const BASE = { front: ['dominada', 3], muscleup: ['dominada', 3], back: [
 const FUERZA = ['empuje', 'tiron', 'pierna', 'core'];
 
 const tiene = (perfil, e) => { const n = necesita(e); return !n || n.some((x) => perfil.equipo.includes(x)); };
+// En calistenia no se proponen máquinas, poleas ni barra con discos. Estos tres sí: son peso corporal
+const SIN_CARGA = ['rueda-abdominal', 'hiperextension', 'rodillas-silla'];
+const deMaquina = (e) => e.equipo === 'gimnasio' && !SIN_CARGA.includes(e.id);
+const vaConModo = (perfil, e) => perfil.modo === 'gym' || !deMaquina(e);
 const duele = (perfil, e) => (e.carga || []).some((z) => perfil.molestias.includes(z));
 export const puede = (perfil, e) => tiene(perfil, e) && !duele(perfil, e);
 
@@ -72,7 +78,7 @@ const principal = (e) => Object.entries(e.musculos).sort((a, b) => b[1] - a[1])[
 export function accesorio(estado, m, evitar, f) {
   const nivel = f.musculos[m]?.puntos ?? 10;
   const costo = (e) => Object.keys(e.musculos).length * 4 + (e.nivel ? Math.abs((e.nivel[0] + e.nivel[1]) / 2 - nivel) : 0);
-  const c = Object.values(EJ).filter((e) => !e.fam && !e.propio && FUERZA.includes(e.tipo) && e.musculos[m] === 1 && !e.lastre && !evitar.includes(e.id) && puede(estado.perfil, e))
+  const c = Object.values(EJ).filter((e) => !e.fam && !e.propio && FUERZA.includes(e.tipo) && e.musculos[m] === 1 && !e.lastre && !evitar.includes(e.id) && puede(estado.perfil, e) && vaConModo(estado.perfil, e))
     .sort((a, b) => costo(a) - costo(b) || a.id.localeCompare(b.id)).slice(0, 3);
   return c[estado.turno % c.length] || null;
 }
@@ -90,6 +96,14 @@ function itemsGym(estado, [, basicos, extras]) {
   };
   const armar = (puestos, base) => puestos.map(elegir).filter(Boolean).map((ej) => { const [series, descanso] = volumen(perfil, EJ[ej], base); return { ej, series, descanso }; });
   return [...armar(basicos, true), ...armar(extras, false)];
+}
+
+// Complemento de peso corporal al alcance: con lastre, solo si ya domina la versión sin peso; y las otras dominadas, cuando ya hace la normal
+const DOMINADAS = ['dom-supina', 'dom-neutra', 'dom-ancha'];
+function alAlcance(estado, e, f) {
+  if (DOMINADAS.includes(e.id) && pasoActual(estado, 'dominada') < EJ.dom.paso) return false;
+  if (e.lastre) { const sin = EJ[e.lastre.como]; return pasoActual(estado, sin.fam) > sin.paso; }
+  return !e.nivel || e.nivel[0] <= (f.musculos[principal(e)]?.puntos ?? 15) + 15;
 }
 
 function itemsCalistenia(estado, dia) {
@@ -113,7 +127,13 @@ function itemsCalistenia(estado, dia) {
     const e = ejercicioDe(estado, fam);
     if (e && !ids.includes(e.id)) ids.push(e.id);
   }
-  if (perfil.equipo.includes('gimnasio')) ids.push(...extras.filter((id) => puede(perfil, EJ[id])).slice(0, perfil.objetivo === 'musculo' ? 3 : 1));
+  if (perfil.lugar === 'gimnasio' || perfil.equipo.includes('gimnasio')) {
+    const f = fuerza(estado);
+    for (const puesto of extras.slice(0, perfil.objetivo === 'musculo' ? 3 : 2)) {
+      const id = puesto.find((x) => !ids.includes(x) && puede(perfil, EJ[x]) && alAlcance(estado, EJ[x], f));
+      if (id) ids.push(id);
+    }
+  }
   return ids.map((id) => { const [series, descanso] = volumen(perfil, EJ[id]); return { ej: id, series, descanso }; });
 }
 
@@ -201,7 +221,7 @@ export function alternativas(estado, id, f = fuerza(estado)) {
     const dificil = x.nivel ? x.nivel[0] - (f.musculos[principal(x)]?.puntos ?? 15) - 12 : 0;
     return parecido(e.musculos, x.musculos) + (x.tipo === e.tipo ? 0.1 : 0) + (x.unidad === e.unidad ? 0.03 : 0) - Math.max(0, dificil) / 80;
   };
-  return Object.values(EJ).filter((x) => x.id !== id && (suave ? x.tipo === e.tipo : FUERZA.includes(x.tipo)) && puede(estado.perfil, x)
+  return Object.values(EJ).filter((x) => x.id !== id && (suave ? x.tipo === e.tipo : FUERZA.includes(x.tipo)) && puede(estado.perfil, x) && (deMaquina(e) || vaConModo(estado.perfil, x))
     && (!x.fam || mios.has(x.id) || (x.fam === e.fam && x.paso === e.paso - 1)) && parecido(e.musculos, x.musculos) > 0.45)
     .map((x) => [x.id, nota(x)]).sort((a, b) => b[1] - a[1]).slice(0, 12).map((x) => x[0]);
 }
@@ -209,7 +229,7 @@ export function alternativas(estado, id, f = fuerza(estado)) {
 // Ejercicios que el coach puede usar hoy: tus escalones, los complementos y lo que ya estaba en el plan
 export function disponibles(estado, hoy) {
   const ids = Object.keys(FAMILIAS).map((f) => ejercicioDe(estado, f)?.id).filter(Boolean), f = fuerza(estado);
-  const otros = Object.values(EJ).filter((e) => !e.fam && !e.propio && puede(estado.perfil, e) && (!e.nivel || e.nivel[0] <= (f.musculos[principal(e)]?.puntos ?? 15) + 15)).map((e) => e.id);
+  const otros = Object.values(EJ).filter((e) => !e.fam && !e.propio && puede(estado.perfil, e) && vaConModo(estado.perfil, e) && (!e.nivel || e.nivel[0] <= (f.musculos[principal(e)]?.puntos ?? 15) + 15)).map((e) => e.id);
   return [...new Set([...hoy.map((i) => i.ej).filter((id) => !EJ[id].propio), ...ids, ...otros])].slice(0, 140);
 }
 

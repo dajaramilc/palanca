@@ -13,7 +13,7 @@ const BASICAS = ['flexion', 'dominada', 'fondo', 'pino', 'pierna', 'core', 'remo
 const HABILIDADES = Object.keys(FAMILIAS).filter((f) => FAMILIAS[f].habilidad);
 const OBJETIVOS = {
   fuerza: ['Fuerza', '4 series y 2 min 30 s de descanso. Subes de escalón cuando completas el rango.'],
-  musculo: ['Músculo', '4 series y 90 s de descanso. En el gimnasio suma hasta 3 complementos con peso.'],
+  musculo: ['Músculo', '4 series y 90 s de descanso. En el gimnasio suma hasta 3 complementos.'],
   habilidades: ['Habilidades', 'Tus habilidades meta con 5 series. El resto del entreno, con 3.'],
 };
 const EXPERIENCIA = ['Empiezo', 'Unos meses', 'Más de un año', 'Más de tres años'];
@@ -104,6 +104,8 @@ function pasoObjetivo(a) {
 }
 
 function pasoLugares(a) {
+  if (a.modo === 'gym') return `<section class="placa densa" data-k="editar"><h2>Qué hay en tu gimnasio</h2>
+    <div class="opciones" role="group" aria-label="Equipo del gimnasio">${Object.entries(EQUIPO).map(([k, t]) => ficha('altaEquipo', k, t, a.lugares.gimnasio.includes(k))).join('')}</div></section>`;
   const claves = Object.keys(LUGARES), equipo = a.lugares[a.ed], nombre = a.ed === 'casa' ? 'casa' : `el ${LUGARES[a.ed].toLowerCase()}`;
   return `<section class="placa densa" data-k="editar"><div class="segmentos" style="--n:3;--i:${claves.indexOf(a.ed)}" role="group" aria-label="Lugar que configuras">${claves.map((k) => `<button type="button" data-a="altaEditar" data-x="${k}" aria-pressed="${k === a.ed}">${LUGARES[k]}</button>`).join('')}</div>
     <div id="alta-lugar" class="pila"><h2>Qué tienes en ${nombre}</h2>
@@ -186,7 +188,7 @@ function pasoResumen(a) {
 // Cada paso: [título, rótulo, cómo lo anuncia el botón del anterior, pantalla]
 const PASOS = {
   modo: ['Cómo entrenas', 'Modo', '', pasoModo], datos: ['Empecemos por ti', 'Tus datos', 'Ahora, tus datos', pasoDatos], objetivo: ['Qué quieres lograr', 'Objetivo', 'Ahora, tu objetivo', pasoObjetivo],
-  lugares: ['Dónde entrenas', 'Lugares', 'Ahora, tus lugares', pasoLugares], semana: ['Cómo es tu semana', 'Semana', 'Ahora, tu semana', pasoSemana], nivel: ['Dónde estás hoy', 'Tu nivel', 'Ahora, dónde estás', pasoNivel],
+  lugares: ['Dónde entrenas', 'Equipo', 'Ahora, dónde entrenas', pasoLugares], semana: ['Cómo es tu semana', 'Semana', 'Ahora, tu semana', pasoSemana], nivel: ['Dónde estás hoy', 'Tu nivel', 'Ahora, dónde estás', pasoNivel],
   cuidados: ['Molestias y metas', 'Cuidados', 'Ahora, tus molestias y metas', pasoCuidados], resumen: ['Tu primer entreno', 'Resumen', 'Ver mi primer entreno', pasoResumen],
 };
 const pasosDe = (a) => Object.keys(PASOS).filter((k) => k !== 'nivel' || a.modo !== 'gym');

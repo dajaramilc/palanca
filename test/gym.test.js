@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EJ, EQUIPO_DE, LUGARES } from '../public/datos/datos.js';
+import { EJ, EQUIPO_DE, FAMILIAS, LUGARES } from '../public/datos/datos.js';
 import { CUADROS } from '../public/datos/maniqui.js';
 import * as L from '../public/logica/logica.js';
 import * as P from '../public/logica/plan.js';
@@ -39,4 +39,24 @@ test('modo: pasa al gimnasio si no hay pesas y vuelve al lugar de antes', () => 
   P.ponerModo(perfil, 'gym'); assert.equal(perfil.lugar, 'gimnasio'); assert.ok(perfil.equipo.includes('gimnasio'));
   P.ponerModo(perfil, 'calistenia'); assert.equal(perfil.lugar, 'parque'); assert.deepEqual(perfil.equipo, EQUIPO_DE.parque);
   assert.ok(perfil.lugar in LUGARES); assert.match(P.proximo({ ...base(), perfil }).nombre, /^(?!Gym)/);
+});
+test('calistenia en el gimnasio: usa lo que hay allá, pero nunca máquinas, poleas ni barra con discos', () => {
+  const libres = ['rueda-abdominal', 'hiperextension', 'rodillas-silla'], maquina = (id) => EJ[id].equipo === 'gimnasio' && !libres.includes(id), vistos = new Set();
+  for (const objetivo of ['fuerza', 'musculo', 'habilidades']) for (let dias = 2; dias <= 6; dias++) for (const nivel of [0, 2, 5]) for (const prioridad of [[], ['hombro', 'biceps'], ['gemelo', 'pecho']]) {
+    const e = { ...base({ modo: 'calistenia', objetivo, dias, prioridad }), niveles: Object.fromEntries(['dominada', 'fondo', 'flexion', 'remo', 'pierna'].map((f) => [f, Math.min(nivel, FAMILIAS[f].pasos.length - 1)])) };
+    for (const d of P.semana(e.perfil)) {
+      const ids = P.entrenoDe(e, d).items.map((i) => i.ej); assert.equal(new Set(ids).size, ids.length);
+      for (const id of ids) { vistos.add(id); assert.ok(!maquina(id), `${d}: ${id}`); }
+      assert.ok(ids.filter((id) => !EJ[id].fam).length >= 1, `${d} sin complementos`);
+      if (!nivel) assert.ok(!ids.some((id) => EJ[id].lastre && !EJ[id].fam), `${d}: lastre sin dominar la base`);
+      if (nivel < 3) assert.ok(!ids.some((id) => ['dom-supina', 'dom-neutra', 'dom-ancha'].includes(id)), `${d}: dominadas antes de tiempo`);
+    }
+    assert.ok(P.disponibles(e, []).every((id) => !maquina(id)));
+  }
+  assert.ok(['dom-lastre', 'fondo-lastre', 'subida-cajon', 'rodillas-silla'].every((id) => vistos.has(id)), [...vistos].join(' '));
+  assert.ok(P.alternativas(base({ modo: 'calistenia' }), 'dom').every((id) => !maquina(id)));
+});
+test('modo gym: desde casa con mancuernas también pasa al gimnasio', () => {
+  const { perfil } = base({ modo: 'calistenia', lugar: 'casa', equipo: ['mancuernas'] });
+  P.ponerModo(perfil, 'gym'); assert.equal(perfil.lugar, 'gimnasio'); P.ponerModo(perfil, 'calistenia'); assert.equal(perfil.lugar, 'casa');
 });

@@ -24,6 +24,7 @@ export function completar(d) {
     p.equipo ??= []; p.modo ??= 'calistenia';
     p.lugar ??= p.equipo.includes('gimnasio') ? 'gimnasio' : p.equipo.length ? 'parque' : 'casa';
     p.lugares ??= { ...structuredClone(EQUIPO_DE), [p.lugar]: [...p.equipo] };
+    if (p.modo === 'gym' && p.lugar !== 'gimnasio') { p.antes = p.lugar; p.lugar = 'gimnasio'; p.equipo = [...p.lugares.gimnasio]; }
   }
   return s;
 }

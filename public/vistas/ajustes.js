@@ -14,7 +14,7 @@ const ANIO = new Date().getFullYear(), EDAD_MINIMA = 14, MAXIMO = 3, LETRAS = ['
 const HABILIDADES = Object.keys(FAMILIAS).filter((f) => FAMILIAS[f].habilidad);
 const OBJETIVOS = {
   fuerza: ['Fuerza', '4 series y 2 min 30 s de descanso. Subes de escalón cuando completas el rango.'],
-  musculo: ['Músculo', '4 series y 90 s de descanso. En el gimnasio suma hasta 3 complementos con peso.'],
+  musculo: ['Músculo', '4 series y 90 s de descanso. En el gimnasio suma hasta 3 complementos.'],
   habilidades: ['Habilidades', 'Tus habilidades meta con 5 series. El resto del entreno, con 3.'],
 };
 const EXPERIENCIA = ['Empiezo', 'Unos meses', 'Más de un año', 'Más de tres años'];
@@ -56,7 +56,7 @@ function datos() {
 }
 
 function plan() {
-  const pf = p(), lugar = ui.ajLugar || pf.lugar, claves = Object.keys(LUGARES), equipo = pf.lugares?.[lugar] || [], molestias = pf.molestias || [], prioridad = pf.prioridad || [], metas = pf.metas || [];
+  const pf = p(), gym = pf.modo === 'gym', lugar = gym ? 'gimnasio' : ui.ajLugar || pf.lugar, claves = Object.keys(LUGARES), equipo = pf.lugares?.[lugar] || [], molestias = pf.molestias || [], prioridad = pf.prioridad || [], metas = pf.metas || [];
   const meta = (f) => {
     const F = FAMILIAS[f], elegida = metas.includes(f), base = BASE[f], falta = base && (S.niveles[base[0]] ?? 0) < base[1];
     const texto = falta ? `Entra al plan cuando llegues a ${EJ[FAMILIAS[base[0]].pasos[base[1]][0]].nombre}.` : 'Entra al plan con tu paso actual.';
@@ -68,9 +68,9 @@ function plan() {
     <h3>Duración</h3><div class="segmentos" style="--n:4;--i:${Math.max(0, DURACIONES.findIndex(([m]) => m === pf.duracion))}" role="group" aria-label="Duración del entreno">${DURACIONES.map(([m, t]) => `<button type="button" data-a="ajDuracion" data-x="${m}" aria-pressed="${pf.duracion === m}">${t}</button>`).join('')}</div>
     <h3>Experiencia</h3><div class="segmentos" style="--n:4;--i:${pf.experiencia || 0}" role="group" aria-label="Experiencia">${EXPERIENCIA.map((t, i) => `<button type="button" data-a="ajExperiencia" data-x="${i}" aria-pressed="${pf.experiencia === i}">${t}</button>`).join('')}</div>
     <p class="tenue chico">${pf.experiencia === 0 ? 'Empiezas con 3 series por ejercicio y subes con calma.' : 'El plan usa las series de tu objetivo.'}</p>
-    <h3>Lugares y equipo</h3><div class="segmentos" style="--n:3;--i:${claves.indexOf(lugar)}" role="group" aria-label="Lugar que editas">${claves.map((k) => `<button type="button" data-a="ajLugarVer" data-x="${k}" aria-pressed="${k === lugar}">${LUGARES[k]}</button>`).join('')}</div>
+    <h3>${gym ? 'Qué hay en tu gimnasio' : 'Lugares y equipo'}</h3>${gym ? '' : `<div class="segmentos" style="--n:3;--i:${claves.indexOf(lugar)}" role="group" aria-label="Lugar que editas">${claves.map((k) => `<button type="button" data-a="ajLugarVer" data-x="${k}" aria-pressed="${k === lugar}">${LUGARES[k]}</button>`).join('')}</div>`}
     <div class="opciones" role="group" aria-label="Equipo en ${LUGARES[lugar].toLowerCase()}">${Object.entries(EQUIPO).map(([k, t]) => ficha('ajEquipo', k, t, equipo.includes(k))).join('')}</div>
-    ${ficha('ajPrincipal', lugar, pf.lugar === lugar ? 'Es donde más entreno' : 'Marcar como donde más entreno', pf.lugar === lugar)}
+    ${gym ? '' : ficha('ajPrincipal', lugar, pf.lugar === lugar ? 'Es donde más entreno' : 'Marcar como donde más entreno', pf.lugar === lugar)}
     <h3>Molestias</h3><p class="tenue chico">Quito del entreno los ejercicios que cargan la zona marcada.</p>
     <div class="opciones" role="group" aria-label="Zonas con molestia">${Object.entries(ZONAS).map(([k, t]) => ficha('ajZona', k, t, molestias.includes(k))).join('')}</div>
     <h3>Músculos que priorizas</h3><p class="tenue chico">${prioridad.length} de ${MAXIMO} elegidos.</p>
@@ -397,7 +397,7 @@ registrar({
     ajDuracion: (m) => cambiarPlan(() => { S.perfil.duracion = Number(m); }),
     ajExperiencia: (i) => cambiarPlan(() => { S.perfil.experiencia = Number(i); }),
     ajLugarVer: (k) => { ui.ajLugar = k; pintar(); },
-    ajEquipo: (k) => cambiarPlan(() => { alternar(S.perfil.lugares[ui.ajLugar || S.perfil.lugar], k); sincronizar(); }),
+    ajEquipo: (k) => cambiarPlan(() => { alternar(S.perfil.lugares[S.perfil.modo === 'gym' ? 'gimnasio' : ui.ajLugar || S.perfil.lugar], k); sincronizar(); }),
     ajPrincipal: (k) => cambiarPlan(() => { S.perfil.lugar = k; sincronizar(); }),
     ajZona: (z) => cambiarPlan(() => alternar(S.perfil.molestias, z)),
     ajMusculo: (m) => cambiarPlan(() => alternar(S.perfil.prioridad, m, MAXIMO)),
