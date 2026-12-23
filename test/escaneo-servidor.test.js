@@ -60,3 +60,17 @@ test('sin ningún grupo visible tampoco sirve', async (t) => {
   assert.equal(r.sirve, false);
   assert.ok(r.motivo);
 });
+
+test('sin cupo en Gemini el escaneo lo hace NVIDIA y queda marcado', async (t) => {
+  const urls = [];
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    urls.push(String(url));
+    return String(url).includes('nvidia.com') ? Response.json({ choices: [{ message: { content: JSON.stringify(buena) } }] }) : new Response('', { status: 429 });
+  });
+  const r = await (await escaneo({ GEMINI_API_KEY: 'x', NVIDIA_API_KEY: 'n' }, pedido())).json();
+  assert.equal(r.respaldo, true);
+  assert.equal(r.total, 57);
+  assert.match(urls.at(-1), /nvidia\.com/);
+  await assert.rejects(pedir(pedido()), (e) => e.estado === 429); // sin llave de NVIDIA, igual que antes
+});

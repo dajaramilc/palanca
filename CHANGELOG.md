@@ -33,7 +33,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Escaneo corporal con MediaPipe en el teléfono y análisis opcional con Gemini.
 - Nutrición: comidas por foto, texto, código de barras o etiqueta, RAG sobre 1473 alimentos, metas, menú, compras, recetas e informe semanal.
 - Emblemas de rango.
-- Respaldo opcional con modelos de NVIDIA para el coach, los ajustes y la comida cuando Gemini no responde.
+- Respaldo opcional con modelos de NVIDIA para el coach, los ajustes, la comida y el escaneo cuando Gemini no responde.
 - Peso con tendencia, medidas, % de grasa por cinta, FFMI, fotos con comparador y mapa de recuperación.
 - Calendario, rachas, récords, logros, resumen del año y tarjetas para compartir.
 - Importación de Hevy y Strong (CSV), exportación a CSV y copia completa.

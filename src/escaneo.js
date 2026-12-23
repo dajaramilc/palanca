@@ -62,6 +62,7 @@ export async function escaneo(env, cuerpo) {
   const fotos = leerFotos(cuerpo.fotos, VISTAS.length), lados = lista(cuerpo.lados);
   if (fotos.length !== cuerpo.fotos.length || lados.length !== fotos.length || new Set(lados).size !== lados.length || !lados.every((l) => VISTAS.includes(l))) throw alto('Las fotos no llegaron bien. Intenta otra vez.');
   const mensajes = [{ rol: 'yo', fotos, texto: JSON.stringify({ fotos_en_orden: lados, datos }) }];
-  const r = await generar(env.GEMINI_API_KEY, { sistema: SISTEMA, esquema: ESQUEMA, mensajes });
-  return json(limpiar(JSON.parse(r.texto)));
+  const r = await generar(env.GEMINI_API_KEY, { sistema: SISTEMA, esquema: ESQUEMA, mensajes, respaldo: env.NVIDIA_API_KEY });
+  const salida = limpiar(JSON.parse(r.texto));
+  return json(r.modelo.startsWith('nvidia/') ? { ...salida, respaldo: true } : salida);
 }

@@ -55,7 +55,7 @@ CODIGO=your-code
 ```
 
 - `GEMINI_API_KEY`: create it at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
-- `NVIDIA_API_KEY` (optional): create it at [build.nvidia.com](https://build.nvidia.com). The coach, workout adjustments and food logging use it when Gemini does not respond. To publish it: `npx wrangler secret put NVIDIA_API_KEY`.
+- `NVIDIA_API_KEY` (optional): create it at [build.nvidia.com](https://build.nvidia.com). The coach, workout adjustments, food logging and the body scan use it when Gemini does not respond. To publish it: `npx wrangler secret put NVIDIA_API_KEY`.
 - `CODIGO`: make it up. It is the password that stops others from spending your AI quota. Use only lowercase letters, numbers and hyphens, because the app lowercases what you type. Make it long and hard to guess.
 
 If you do not want the AI features, skip this step.

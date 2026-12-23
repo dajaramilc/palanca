@@ -55,7 +55,7 @@ CODIGO=tu-codigo
 ```
 
 - `GEMINI_API_KEY`: créala en [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
-- `NVIDIA_API_KEY` (opcional): créala en [build.nvidia.com](https://build.nvidia.com). El coach, los ajustes y la comida la usan cuando Gemini no responde. Para publicarla: `npx wrangler secret put NVIDIA_API_KEY`.
+- `NVIDIA_API_KEY` (opcional): créala en [build.nvidia.com](https://build.nvidia.com). El coach, los ajustes, la comida y el escaneo la usan cuando Gemini no responde. Para publicarla: `npx wrangler secret put NVIDIA_API_KEY`.
 - `CODIGO`: invéntalo tú. Es la contraseña que evita que otros gasten tu cupo de IA. Usa solo minúsculas, números y guiones, porque la app pasa a minúsculas lo que escribes. Que sea largo y difícil de adivinar.
 
 Si no quieres la IA, salta este paso.
