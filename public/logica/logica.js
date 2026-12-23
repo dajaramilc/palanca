@@ -10,7 +10,7 @@ export const enLista = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).joi
 export const media = (l) => (l.length ? suma(l) / l.length : null);
 
 export const estadoInicial = () => ({
-  perfil: null, niveles: {}, sesiones: [], turno: 0, activa: null, codigo: '', chat: [],
+  perfil: null, niveles: {}, sesiones: [], turno: 0, ciclo: 0, activa: null, codigo: '', chat: [],
   hoy: null, // cambios solo para hoy: { dia, minutos, energia, cambios, ajuste }
   programa: null, // { id, inicio, hechas }
   rutinas: [], propios: [], retos: {}, favoritos: [], notas: {},
@@ -236,7 +236,7 @@ export function contextoCoach(estado, plan) {
     if (e?.resumen) cuerpo.push(`último escaneo (${clave(e.t)}): ${e.resumen}`);
   }
   return [
-    `Hoy es ${clave(Date.now())}. Modo: ${perfil.modo === 'gym' ? 'gym, con máquinas y pesas' : 'calistenia'}. Objetivo: ${perfil.objetivo}. Días por semana: ${perfil.dias}. Equipo: ${perfil.equipo.join(', ') || 'ninguno'}. Molestias: ${perfil.molestias.join(', ') || 'ninguna'}.`,
+    `Hoy es ${clave(Date.now())}. Modo: ${perfil.modo === 'gym' ? 'gym, con máquinas y pesas' : 'calistenia'}. Objetivo: ${perfil.objetivo}. Días por semana: ${perfil.dias}. Plan de la semana: ${perfil.enfoque || 'fuerza'}. Equipo: ${perfil.equipo.join(', ') || 'ninguno'}. Molestias: ${perfil.molestias.join(', ') || 'ninguna'}.`,
     perfil.metas?.length ? `Habilidades que persigue: ${nombre(perfil.metas, FAMILIAS)}.` : '', perfil.prioridad?.length ? `Músculos que prioriza: ${nombre(perfil.prioridad, MUSCULOS)}.` : '',
     `Niveles: ${niveles.join('; ')}.`, puntos.length ? `Fuerza por músculo (0 a 100, de menor a mayor): ${puntos.join(', ')}.` : '',
     semana.length ? `Series por músculo en 7 días: ${semana.join(', ')}.` : '', cuerpo.length ? `Cuerpo: ${cuerpo.join(', ')}.` : '',

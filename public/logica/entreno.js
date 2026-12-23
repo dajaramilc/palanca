@@ -1,7 +1,7 @@
 // Entreno en curso: qué serie sigue, descansos, superseries, intervalos y cierre. Sin pantalla, para poder probarlo.
 import { EJ } from '../datos/datos.js';
 import { sugerir, vale, ascensos, marcasNuevas, media, clave, totales, historial } from './logica.js';
-import { calentamiento, disponibles } from './plan.js';
+import { calentamiento, disponibles, tipoQueToca } from './plan.js';
 import { fuerza, rangoDe } from './rangos.js';
 
 const suma = (l) => l.reduce((a, b) => a + b, 0);
@@ -174,7 +174,7 @@ export function terminar(estado, ahora = Date.now()) {
   if (!items.some((i) => i.series.some(vale))) return null;
   // Si olvidaste cerrarlo, el entreno acaba con tu última serie
   const fin = ahora - a.ultima > 20 * 6e4 ? a.ultima + 6e4 : ahora;
-  const sesion = { fecha: a.inicio, nombre: a.nombre, min: Math.max(1, Math.round((fin - a.inicio) / 6e4)), items, ...(a.nota.trim() && { nota: a.nota.trim() }) };
+  const sesion = { fecha: a.inicio, nombre: a.nombre, min: Math.max(1, Math.round((fin - a.inicio) / 6e4)), items, ...(a.tipo && { clase: a.tipo }), ...(a.nota.trim() && { nota: a.nota.trim() }) };
   const marcas = marcasNuevas(estado, items), subidas = ascensos(estado, items), niveles = { ...estado.niveles };
   for (const i of items) { const e = EJ[i.ej]; if (e.fam && (niveles[e.fam] ?? -1) < 0) niveles[e.fam] = e.paso; }
   for (const s of subidas) niveles[s.fam] = s.a;
@@ -193,6 +193,8 @@ export function guardarSesion(estado, ahora = Date.now()) {
   if (!fin) return null;
   if (!a.rutina) {
     // Cardio, circuito y movilidad no gastan el turno de fuerza ni una sesión del programa
+    // El plan de la semana avanza solo si hiciste lo que tocaba
+    if (!a.programa && (a.tipo || 'fuerza') === tipoQueToca(estado)) estado.ciclo = (estado.ciclo || 0) + 1;
     if (!a.programa) estado.turno += a.tipo ? 0 : 1;
     else if (estado.programa?.id === a.programa) estado.programa.hechas++;
     if (estado.hoy?.dia === clave(a.inicio)) estado.hoy = null;

@@ -3,7 +3,7 @@ import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, 
 import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, EQUIPO, FAMILIAS, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
 import { clave, estadoInicial } from '../logica/logica.js';
-import { BASE, MODOS, ponerModo } from '../logica/plan.js';
+import { BASE, MODOS, PLANES, ponerModo, ponerPlan } from '../logica/plan.js';
 import { exportarCSV, importar } from '../logica/importar.js';
 import { leerMFP, nuevoDeMFP, textosDe } from '../logica/mfp.js';
 import { crearICS, NOMBRES_DIA } from '../logica/recordatorio.js';
@@ -64,6 +64,7 @@ function plan() {
   };
   return `<h3>Modo</h3><div class="segmentos" style="--n:2;--i:${pf.modo === 'gym' ? 1 : 0}" role="group" aria-label="Modo de entreno">${Object.entries(MODOS).map(([k, t]) => `<button type="button" data-a="ajModo" data-x="${k}" aria-pressed="${pf.modo === k}">${t}</button>`).join('')}</div>
     <h3>Objetivo</h3><div class="pila" role="group" aria-label="Objetivo">${Object.entries(OBJETIVOS).map(([k, [t, f]]) => eleccion('ajObjetivo', k, t, f, pf.objetivo === k)).join('')}</div>
+    <h3>Plan de la semana</h3><div class="pila" role="group" aria-label="Plan de la semana">${Object.entries(PLANES).map(([k, [t, f]]) => eleccion('ajEnfoque', k, t, f, (pf.enfoque || 'fuerza') === k)).join('')}</div>
     <h3>Días por semana</h3><div class="segmentos" style="--n:5;--i:${(pf.dias || 3) - 2}" role="group" aria-label="Días por semana">${[2, 3, 4, 5, 6].map((n) => `<button type="button" data-a="ajDias" data-x="${n}" aria-pressed="${pf.dias === n}">${n}</button>`).join('')}</div>
     <h3>Duración</h3><div class="segmentos" style="--n:4;--i:${Math.max(0, DURACIONES.findIndex(([m]) => m === pf.duracion))}" role="group" aria-label="Duración del entreno">${DURACIONES.map(([m, t]) => `<button type="button" data-a="ajDuracion" data-x="${m}" aria-pressed="${pf.duracion === m}">${t}</button>`).join('')}</div>
     <h3>Experiencia</h3><div class="segmentos" style="--n:4;--i:${pf.experiencia || 0}" role="group" aria-label="Experiencia">${EXPERIENCIA.map((t, i) => `<button type="button" data-a="ajExperiencia" data-x="${i}" aria-pressed="${pf.experiencia === i}">${t}</button>`).join('')}</div>
@@ -393,6 +394,7 @@ registrar({
     ajSexo: (v) => { S.perfil.sexo = v; guardar(); pintar(); },
     ajModo: (m) => cambiarPlan(() => { if (m === S.perfil.modo) return false; ponerModo(S.perfil, m); S.hoy = null; }),
     ajObjetivo: (v) => cambiarPlan(() => { S.perfil.objetivo = v; }),
+    ajEnfoque: (k) => cambiarPlan(() => { if (k === (S.perfil.enfoque || 'fuerza')) return false; ponerPlan(S, k); }),
     ajDias: (n) => cambiarPlan(() => { S.perfil.dias = Number(n); }),
     ajDuracion: (m) => cambiarPlan(() => { S.perfil.duracion = Number(m); }),
     ajExperiencia: (i) => cambiarPlan(() => { S.perfil.experiencia = Number(i); }),

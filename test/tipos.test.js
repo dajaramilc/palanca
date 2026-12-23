@@ -36,6 +36,7 @@ test('circuito, cardio y movilidad se arman en cualquier lugar, equipo y molesti
   for (const modo of ['gym', 'calistenia']) for (const lugar of modo === 'gym' ? ['gimnasio'] : ['casa', 'parque', 'gimnasio']) for (const molestias of [[], ['rodilla'], ['muneca', 'hombro'], ['rodilla', 'muneca', 'codo', 'hombro', 'lumbar']]) for (let n = 0; n < 8; n++) for (const minutos of [0, 20, 45]) {
     const e = base({ modo, lugar, equipo: EQUIPO_DE[lugar], molestias }); e.sesiones = Array.from({ length: n }, (_, i) => ({ fecha: T0 - (i + 2) * 864e5, nombre: 'x', min: 1, items: [] }));
     for (const tipo of ['circuito', 'cardio', 'movilidad']) {
+      e.sesiones.forEach((s) => { s.clase = tipo; });
       const h = con(e, tipo, { minutos }), ids = h.items.map((i) => i.ej), donde = `${modo} ${lugar} ${molestias} ${n} ${minutos} ${tipo}`;
       assert.ok(ids.length, donde); assert.equal(new Set(ids).size, ids.length, donde); assert.equal(h.tipo, tipo);
       assert.ok(ids.every((id) => P.puede(e.perfil, EJ[id])), donde);
@@ -65,4 +66,23 @@ test('el circuito va de corrido: descansa al cerrar la vuelta; el cardio largo s
   assert.ok(n >= 5);
   for (let k = 0; k < n; k++) { const s = E.marcar(a, a.i, E.pendiente(a.items[a.i]), T0); assert.equal(s.descansa, k === n - 1, `ejercicio ${k}`); }
   assert.match(sugerir(e, 'correr', { min: 1200, max: 1200 }).motivo, /20 min/);
+});
+
+const hacer = (e, t) => { e.activa = E.empezar(e, P.hoyDe(e, t), t); E.marcar(e.activa, 0, 0, t); assert.ok(E.guardarSesion(e, t)); return e.sesiones.at(-1).clase || 'fuerza'; };
+test('plan de la semana: cada día trae el tipo que toca, y la fuerza sigue su propia rotación', () => {
+  for (const modo of ['gym', 'calistenia']) for (const enfoque of Object.keys(P.PLANES)) for (let dias = 2; dias <= 6; dias++) {
+    const e = base({ modo, enfoque, dias }), plan = P.tiposDe(e.perfil); assert.equal(plan.length, dias);
+    assert.ok(plan.includes('fuerza')); if (enfoque !== 'fuerza' && enfoque !== 'mixto') assert.ok(plan.filter((t) => t === enfoque).length >= plan.filter((t) => t === 'fuerza').length);
+    const hechos = [...plan, ...plan].map((_, i) => { const h = P.hoyDe(e, T0 + i * 864e5); assert.ok(h.items.length && h.posicion && h.de, `${enfoque} ${dias}`); return hacer(e, T0 + i * 864e5); });
+    assert.deepEqual(hechos, [...plan, ...plan]); assert.equal(e.turno, hechos.filter((t) => t === 'fuerza').length);
+  }
+});
+test('cambiar un día no salta el plan; un programa manda sobre él; la movilidad alterna', () => {
+  const e = base({ enfoque: 'mixto' }); e.hoy = { dia: clave(T0), tipo: 'movilidad' };
+  const a = P.hoyDe(e, T0); assert.ok(P.porQue(e, a, T0).some((x) => /solo por hoy/.test(x)));
+  assert.equal(hacer(e, T0), 'movilidad'); assert.equal(P.hoyDe(e, T0 + 864e5).tipo, 'fuerza');
+  const b = con(e, 'movilidad'); assert.notEqual(a.nombre, b.nombre);
+  e.hoy = null; e.ciclo = 1; assert.equal(P.hoyDe(e, T0).tipo, 'cardio');
+  e.programa = { id: 'torso-pierna', inicio: T0, hechas: 0 }; assert.ok(P.hoyDe(e, T0).programa);
+  P.ponerPlan(e, 'cardio'); assert.equal(e.ciclo, 0);
 });

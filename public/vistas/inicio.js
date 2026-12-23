@@ -4,8 +4,8 @@ import { cuenta, bloqueEntrar, comprobando } from '../nucleo/cuenta.js';
 import { voltear, quieto } from '../nucleo/movimiento.js';
 import { icono, palanca, figuraEj } from '../nucleo/dibujos.js';
 import { FAMILIAS, EJ, EQUIPO, EQUIPO_DE, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
-import { enLista, inicioSemana, sugerir } from '../logica/logica.js';
-import { BASE, MODOS, entrenoDe, hoyDe, minutos, semana } from '../logica/plan.js';
+import { aMinutos, enLista, enMinutos, inicioSemana, sugerir } from '../logica/logica.js';
+import { BASE, MODOS, PLANES, TIPOS, tiposDe, entrenoDe, hoyDe, minutos, semana } from '../logica/plan.js';
 
 const ANIO = new Date().getFullYear(), EDAD_MINIMA = 14, MAXIMO = 3;
 // Las palancas que se preguntan. Las habilidades no: entran solas cuando llega su base (BASE en plan.js)
@@ -30,7 +30,7 @@ const alternar = (lista, valor, tope = Infinity) => { const i = lista.indexOf(va
 // Lo que la persona va eligiendo. structuredClone evita tocar EQUIPO_DE al editar los lugares
 const nuevaAlta = () => ({
   modo: '', paso: 0, fam: 0, nombre: '', sexo: 'h', nacimiento: '', altura: '', peso: '', tocado: {},
-  objetivo: '', ed: 'casa', lugar: 'casa', lugares: structuredClone(EQUIPO_DE), dias: 3, duracion: 45, experiencia: 0,
+  objetivo: '', enfoque: 'fuerza', ed: 'casa', lugar: 'casa', lugares: structuredClone(EQUIPO_DE), dias: 3, duracion: 45, experiencia: 0,
   niveles: {}, molestias: [], prioridad: [], metas: [],
 });
 const alta = () => (ui.alta ??= nuevaAlta());
@@ -46,7 +46,7 @@ function nivelesDe(a) {
 // Perfil y niveles con lo elegido hasta ahora: sirve para el resumen y para guardar al final
 function estadoDe(a) {
   const perfil = {
-    modo: a.modo || 'calistenia', nombre: a.nombre.trim(), sexo: a.sexo, dias: a.dias, objetivo: a.objetivo || 'fuerza', duracion: a.duracion, experiencia: a.experiencia,
+    modo: a.modo || 'calistenia', nombre: a.nombre.trim(), sexo: a.sexo, dias: a.dias, objetivo: a.objetivo || 'fuerza', enfoque: a.enfoque, duracion: a.duracion, experiencia: a.experiencia,
     lugar: a.lugar, lugares: structuredClone(a.lugares), equipo: [...a.lugares[a.lugar]], molestias: [...a.molestias], prioridad: [...a.prioridad], metas: [...a.metas],
     ...(a.altura.trim() && { altura: leer(a.altura) }), ...(a.nacimiento.trim() && { nacimiento: leer(a.nacimiento) }),
   };
@@ -116,12 +116,13 @@ function pasoLugares(a) {
 }
 
 function pasoSemana(a) {
-  const estado = estadoDe(a), nombres = semana(estado.perfil).map((d) => entrenoDe(estado, d).nombre);
+  const estado = estadoDe(a), nombres = a.enfoque === 'fuerza' ? semana(estado.perfil).map((d) => entrenoDe(estado, d).nombre) : tiposDe(estado.perfil).map((t) => TIPOS[t].toLowerCase());
   return `<section class="placa morada alta-dias" data-k="dias"><div class="alta-contador">
       <button type="button" class="redondo toca" data-a="altaDias" data-x="-1" aria-label="Un día menos" ${a.dias <= 2 ? 'disabled' : ''}>${icono('menos')}</button>
       <div class="centro"><b class="alta-gigante num" data-cuenta>${a.dias}</b><span class="alta-unidad">días por semana</span></div>
       <button type="button" class="redondo toca" data-a="altaDias" data-x="1" aria-label="Un día más" ${a.dias >= 6 ? 'disabled' : ''}>${icono('mas')}</button></div>
     <p>Tu rotación: ${esc(enLista(nombres))}. Cuando termina, vuelve a empezar.</p></section>
+    <section class="placa densa" data-k="enfoque"><h2>Qué tipo de plan quieres</h2><div class="pila" role="group" aria-label="Tipo de plan">${Object.entries(PLANES).map(([k, [t, f]]) => eleccion('altaEnfoque', k, t, f, a.enfoque === k)).join('')}</div></section>
     <section class="placa" data-k="duracion"><h2>Cuánto tiempo tienes</h2><div class="segmentos" style="--n:4;--i:${DURACIONES.findIndex(([m]) => m === a.duracion)}" role="group" aria-label="Duración del entreno">${DURACIONES.map(([m, t]) => `<button type="button" data-a="altaDuracion" data-x="${m}" aria-pressed="${a.duracion === m}">${t}</button>`).join('')}</div>
       <p class="tenue">Si no cabe, quito series y luego ejercicios del final.</p></section>
     <section class="placa densa" data-k="experiencia"><h2>Cuánto llevas entrenando</h2><div class="segmentos" style="--n:4;--i:${a.experiencia}" role="group" aria-label="Experiencia">${EXPERIENCIA.map((t, i) => `<button type="button" data-a="altaExperiencia" data-x="${i}" aria-pressed="${a.experiencia === i}">${t}</button>`).join('')}</div>
@@ -167,7 +168,7 @@ function pasoResumen(a) {
   const estado = estadoDe(a), t = hoyDe(estado), p = estado.perfil, lista = (l, texto) => (l.length ? esc(enLista(l.map(texto))) : 'Ninguna');
   const fila = (i) => {
     const e = EJ[i.ej], s = sugerir(estado, i.ej, i);
-    return `<li><div class="item">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${esc(s.motivo)}</span></span><span class="dato num">${i.series} × ${s.r}${uni(e)}</span></div></li>`;
+    return `<li><div class="item">${figuraEj(e)}<span class="cuerpo-item"><b>${esc(e.nombre)}</b><span class="tenue chico">${esc(s.motivo)}</span></span><span class="dato num">${enMinutos(e) ? `${aMinutos(s.r)} min` : `${i.series} × ${s.r}${uni(e)}`}</span></div></li>`;
   };
   const pendientes = p.metas.filter((f) => BASE[f] && (estado.niveles[BASE[f][0]] ?? 0) < BASE[f][1]).map((f) => FAMILIAS[f].nombre);
   return `<section class="placa densa" data-k="primero"><h2>${esc(t.nombre)}</h2>
@@ -177,6 +178,7 @@ function pasoResumen(a) {
     <section class="placa tinta" data-k="plan"><h2>Tu plan</h2><dl class="alta-datos">
       <dt>Modo</dt><dd>${MODOS[p.modo]}</dd>
       <dt>Objetivo</dt><dd>${OBJETIVOS[p.objetivo][0]}</dd>
+      <dt>Plan</dt><dd>${PLANES[p.enfoque][0]}</dd>
       <dt>Semana</dt><dd>${plural(p.dias, 'día', 'días')}, ${p.duracion ? `${p.duracion} min` : 'sin límite'}</dd>
       <dt>Principal</dt><dd>${LUGARES[p.lugar]}. ${esc(equipoTexto(p.equipo))}</dd>
       <dt>Experiencia</dt><dd>${EXPERIENCIA[p.experiencia]}</dd>
@@ -275,6 +277,7 @@ registrar({
     },
     altaEquipo: (k) => { alternar(alta().lugares[alta().ed], k); pintar(); },
     altaPrincipal: (k) => { alta().lugar = k; pintar(); },
+    altaEnfoque: (k) => { alta().enfoque = k; pintar(); },
     altaDias: (x) => { const a = alta(); a.dias = Math.min(6, Math.max(2, a.dias + Number(x))); pintar(); },
     altaDuracion: (m) => { alta().duracion = Number(m); pintar(); },
     altaExperiencia: (i) => { alta().experiencia = Number(i); pintar(); },

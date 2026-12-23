@@ -6,6 +6,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ### Added
 
+- Plan de toda la semana por tipo: fuerza, mixto, circuito, cardio o movilidad. Se elige al empezar, en Hoy o en Ajustes.
 - Tipos de entreno en Hoy: fuerza, circuito, cardio y movilidad. Solo valen para ese día y no gastan el turno de fuerza ni las sesiones del programa.
 - Series de calentamiento con peso antes del primer ejercicio pesado de empuje, tirón y pierna. No cuentan para las marcas y se pueden saltar.
 - En modo gym, Hoy ya no pregunta el lugar. En calistenia, el gimnasio usa barra, paralelas, banco, cajón, rueda y lastre, sin máquinas ni poleas.

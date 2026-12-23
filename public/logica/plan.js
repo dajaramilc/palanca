@@ -161,6 +161,26 @@ export function entrenoDe(estado, dia) {
 
 /* ---------- Otros tipos de entreno ---------- */
 export const TIPOS = { fuerza: 'Fuerza', circuito: 'Circuito', cardio: 'Cardio', movilidad: 'Movilidad' };
+// Plan de toda la semana: qué tipo toca en cada entreno según los días por semana
+export const PLANES = {
+  fuerza: ['Fuerza', 'Todos los días de fuerza, con las series de tu objetivo.'],
+  mixto: ['Mixto', 'Fuerza de base, con cardio, circuito y movilidad repartidos.'],
+  circuito: ['Circuito', 'Sobre todo circuitos de cuerpo completo, con algo de fuerza.'],
+  cardio: ['Cardio', 'Sobre todo cardio, con un día de fuerza para no perder músculo.'],
+  movilidad: ['Movilidad', 'Sobre todo estiramientos, con fuerza para acompañar.'],
+};
+const LETRA = { F: 'fuerza', C: 'circuito', K: 'cardio', M: 'movilidad' };
+const CICLOS = {
+  mixto: { 2: 'FC', 3: 'FKC', 4: 'FKFM', 5: 'FKFCM', 6: 'FKFCFM' }, circuito: { 2: 'CF', 3: 'CFC', 4: 'CFCK', 5: 'CFCKM', 6: 'CFCKCM' },
+  cardio: { 2: 'KF', 3: 'KFK', 4: 'KFKM', 5: 'KFKCM', 6: 'KFKCKM' }, movilidad: { 2: 'MF', 3: 'MFM', 4: 'MFMK', 5: 'MFMFM', 6: 'MFMKFM' },
+};
+export const tiposDe = (perfil) => [...(CICLOS[perfil.enfoque]?.[perfil.dias] || 'F'.repeat(perfil.dias))].map((x) => LETRA[x]);
+// Lo que toca según el plan de la semana. Un programa manda sobre el plan
+export function tipoQueToca(estado) {
+  const p = programaDe(estado), t = tiposDe(estado.perfil);
+  return p && !p.fin ? 'fuerza' : t[(estado.ciclo || 0) % t.length];
+}
+export function ponerPlan(estado, enfoque) { estado.perfil.enfoque = enfoque; estado.ciclo = 0; estado.hoy = null; }
 const LARGOS = ['bicicleta-estatica', 'eliptica', 'remo-ergometro', 'escaladora', 'correr'];
 const CORTOS = ['cuerda', 'rodillas-altas', 'tijeras', 'patinador', 'burpee', 'trote-sitio', 'cangrejo'];
 const MOVILIDAD = [
@@ -172,9 +192,9 @@ const POR_TIPO = {
   cardio: 'Es cardio: ve a un ritmo en el que puedas hablar, y aprieta solo en los ejercicios cortos.',
   movilidad: 'Es movilidad: muévete despacio y sin dolor. También sirve en un día de descanso.',
 };
-// Entreno que no es de fuerza. Rota con las sesiones hechas para no repetir siempre lo mismo
+// Entreno que no es de fuerza. Rota con las sesiones de ese tipo para no repetir siempre lo mismo
 function otroEntreno(estado, tipo, limite) {
-  const { perfil } = estado, n = estado.sesiones.length, sirve = (id) => puede(perfil, EJ[id]) && vaConModo(perfil, EJ[id]);
+  const { perfil } = estado, n = estado.sesiones.filter((s) => s.clase === tipo).length, sirve = (id) => puede(perfil, EJ[id]) && vaConModo(perfil, EJ[id]);
   const rotar = (l) => { const x = l.filter(sirve), k = n % (x.length || 1); return [...x.slice(k), ...x.slice(0, k)]; };
   if (tipo === 'movilidad') {
     const [nombre, ids] = MOVILIDAD[n % MOVILIDAD.length];
@@ -209,7 +229,8 @@ export function itemsDePrograma(estado, sesion) {
   return items;
 }
 
-export const semana = (perfil) => (perfil.modo === 'gym' ? SEMANAS_GYM : SEMANAS)[perfil.dias];
+// La rotación de fuerza se reparte entre los días de fuerza: si son pocos, van de cuerpo completo
+export const semana = (perfil) => (perfil.modo === 'gym' ? SEMANAS_GYM : SEMANAS)[Math.max(2, tiposDe(perfil).filter((t) => t === 'fuerza').length)];
 export function proximo(estado) {
   const p = programaDe(estado);
   if (p && !p.fin) return { nombre: p.sesion.nombre, programa: p, items: itemsDePrograma(estado, p.sesion) };
@@ -234,13 +255,15 @@ export function recortar(items, limite) {
 
 // El entreno de hoy con los cambios que la persona hizo solo para hoy
 export function hoyDe(estado, ahora = Date.now()) {
-  const h = estado.hoy?.dia === clave(ahora) ? estado.hoy : {}, tipo = TIPOS[h.tipo] ? h.tipo : 'fuerza', tiempo = h.minutos ?? (estado.perfil.duracion || 0);
+  const h = estado.hoy?.dia === clave(ahora) ? estado.hoy : {}, toca = tipoQueToca(estado), tipo = TIPOS[h.tipo] ? h.tipo : toca, tiempo = h.minutos ?? (estado.perfil.duracion || 0);
   const base = tipo === 'fuerza' ? proximo(estado) : otroEntreno(estado, tipo, tiempo);
+  const ciclo = tiposDe(estado.perfil), propio = ciclo.some((t) => t !== 'fuerza') && !base.programa;
+  if (propio) { base.posicion = ((estado.ciclo || 0) % ciclo.length) + 1; base.de = ciclo.length; }
   let items = (h.ajuste?.items || base.items).filter((i) => EJ[i.ej]);
   items = items.map((i) => (EJ[h.cambios?.[i.ej]] ? { series: i.series, descanso: i.descanso, ...(i.g && { g: i.g }), ej: h.cambios[i.ej], antes: i.ej } : i)).filter((i, n, l) => l.findIndex((x) => x.ej === i.ej) === n);
   if (h.energia === 'baja') items = items.map((i) => ({ ...i, series: Math.max(Math.min(2, i.series), i.series - 1) }));
   const limite = h.minutos ?? (base.programa ? 0 : tiempo);
-  return { ...base, tipo, items: recortar(items, limite), motivo: h.ajuste?.motivo, energia: h.energia, limite };
+  return { ...base, tipo, toca, items: recortar(items, limite), motivo: h.ajuste?.motivo, energia: h.energia, limite };
 }
 
 /* ---------- Reemplazos ---------- */
@@ -288,7 +311,8 @@ export function reparto(items) {
 
 export function porQue(estado, hoy, ahora = Date.now()) {
   const { perfil } = estado, r = [], ms = reparto(hoy.items).slice(0, 3).map((x) => x[0]), desc = recuperacion(estado, ahora), n = (m) => MUSCULOS[m].toLowerCase();
-  if (POR_TIPO[hoy.tipo]) r.push(POR_TIPO[hoy.tipo], 'Tu entreno de fuerza queda guardado para la próxima vez.');
+  if (POR_TIPO[hoy.tipo]) r.push(POR_TIPO[hoy.tipo]);
+  if (hoy.tipo && hoy.tipo !== hoy.toca) r.push(`Lo cambiaste solo por hoy. Lo que tocaba, ${TIPOS[hoy.toca].toLowerCase()}, queda para la próxima vez.`);
   else if (hoy.programa) r.push(`Es la sesión ${hoy.programa.hechas + 1} de ${hoy.programa.total} de «${hoy.programa.nombre}», semana ${hoy.programa.semana} de ${hoy.programa.semanas}.`);
   else r.push(`Con ${perfil.dias} días por semana, tu rotación tiene ${hoy.de} entrenos. Hoy toca el ${hoy.posicion}.`);
   const libres = ms.filter((m) => desc[m] >= 0.8), cansados = ms.filter((m) => desc[m] < 0.55);
@@ -330,7 +354,9 @@ export function revisar(estado, ahora = Date.now()) {
     r.motivos.push(`Llevas ${seguidas} semanas seguidas${rpe >= 8.8 ? ' y tus series se sienten muy duras' : caen >= 2 ? ' y rendiste menos en varios ejercicios' : ''}. Esta va suave: cerca de 6 de cada 10 series, con la misma técnica.`);
     return r;
   }
-  const series = seriesPorMusculo(pasada, ini, 8), [bajo, alto] = META_SERIES[perfil.objetivo];
+  // Con menos días de fuerza se buscan menos series
+  const tipos = tiposDe(perfil), parte = tipos.filter((t) => t === 'fuerza' || t === 'circuito').length / tipos.length;
+  const series = seriesPorMusculo(pasada, ini, 8), [bajo, alto] = META_SERIES[perfil.objetivo].map((x) => Math.round(x * parte));
   let sumas = 0;
   for (const [g, [nombre, ms]] of Object.entries(GRUPOS)) {
     const n = Math.round(Math.max(...Object.keys(ms).map((m) => series[m]))), c = media(cambio[g] || []), quiere = (perfil.prioridad || []).some((m) => ms[m]), va = r.extra[g] || 0;

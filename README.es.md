@@ -35,7 +35,7 @@ App web instalable de calistenia, gimnasio y nutrición, en español, pensada pa
 
 - Un ejercicio por pantalla: series, kilos, lastre o ayuda y RPE opcional.
 - Calentamiento, series para llegar al peso de trabajo, superseries y descanso con sonido.
-- Cuatro tipos de entreno: fuerza, circuito, cardio y movilidad.
+- Cuatro tipos de entreno (fuerza, circuito, cardio y movilidad), para un día suelto o como plan de toda la semana.
 - Cronómetro, EMOM, AMRAP y Tabata.
 - Mantiene la pantalla encendida donde el navegador lo permite y funciona sin internet.
 
