@@ -1,7 +1,7 @@
 // Baja al teléfono las imágenes de los ejercicios, poco a poco y una sola vez, para que se vean sin internet.
 import { CUADROS } from '../datos/maniqui.js';
 
-const MARCA = 'palanca-maniqui';
+const MARCA = 'palanca-maniqui-2';
 export async function bajarManiqui() {
   if (!navigator.serviceWorker?.controller || navigator.connection?.saveData) return;
   const lista = [...Object.keys(CUADROS).map((id) => `mini/${id}`), ...new Set(Object.values(CUADROS).flat())], firma = String(lista.length);

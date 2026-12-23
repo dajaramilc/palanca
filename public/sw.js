@@ -1,6 +1,6 @@
 // Caché sin conexión para Palanca. Rutas relativas al alcance para funcionar también en subcarpetas.
 // INICIO-CACHE
-const VERSION = 'ccde1aa26a';
+const VERSION = '6a7ba4180c';
 const ARCHIVOS = [
   './app.js',
   './datos/alimentos.json',
@@ -84,7 +84,7 @@ const ARCHIVOS = [
 
 const CACHE = `palanca-${VERSION}`;
 const CACHE_VISION = 'palanca-vision-1';
-const CACHE_MANIQUI = 'palanca-maniqui-1';
+const CACHE_MANIQUI = 'palanca-maniqui-2';
 
 // En servidores que redirigen /index.html a /, Safari rechaza respuestas con redirected=true al navegar
 async function limpiarRespuesta(respuesta) {
@@ -189,7 +189,7 @@ self.addEventListener('fetch', (e) => {
       caches.open(relativa.startsWith('vision/') ? CACHE_VISION : CACHE_MANIQUI).then(async (cache) => {
         const guardado = await cache.match(e.request);
         if (guardado) return guardado;
-        const respuesta = await fetch(e.request);
+        const respuesta = await fetch(e.request, { cache: 'reload' }); // lo guardado por el navegador puede ser de una versión anterior
         if (respuesta.ok) await cache.put(e.request, respuesta.clone());
         return respuesta;
       }),
