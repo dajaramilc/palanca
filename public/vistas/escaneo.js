@@ -110,8 +110,18 @@ function contarAtras(f, n) {
   sonar(1, 660); if (f.voz) hablar(String(n), true);
 }
 
+// En iPhone el vídeo puede quedar negro aunque la cámara entregue imagen: lo que se ve es una copia de cada cuadro
+function verse(v) {
+  const c = $('#vista #esc-lienzo');
+  if (!c || c.hidden || !v || v.readyState < 2 || !v.videoWidth) return;
+  const e = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * e), h = Math.round(v.videoHeight * e);
+  if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
+  c.getContext('2d').drawImage(v, 0, 0, w, h);
+}
+
 function lazo(t) {
   lazoId = requestAnimationFrame(lazo);
+  verse($('#vista #esc-video'));
   if (t - ultimo < 110) return;
   ultimo = t;
   const v = $('#vista #esc-video'), f = ui.esc;
@@ -194,6 +204,7 @@ function camara(f) {
     <div class="esc-escenario" data-k="escenario">
       <div id="esc-giro" data-k="giro">
         <video id="esc-video" data-k="video" class="${f.cara === 'user' ? 'espejo' : ''}" playsinline muted autoplay aria-hidden="true" ${repaso ? 'hidden' : ''}></video>
+        <canvas id="esc-lienzo" data-k="lienzo" class="${f.cara === 'user' ? 'espejo' : ''}" aria-hidden="true" ${repaso || falla ? 'hidden' : ''}></canvas>
         ${repaso ? `<img data-k="foto" src="${x.url}" alt="Foto de ${NOMBRE[f.vista].toLowerCase()} que acabas de tomar">` : falla ? '' : `<div class="esc-silueta ${f.bien ? 'bien' : ''}" id="esc-silueta" data-k="silueta-${f.vista}">${figura(f.vista)}</div>`}
       </div>
       ${repaso ? '' : falla ? `<div class="esc-falla" data-k="falla" role="alert"><h2>${falla[0]}</h2><p>${falla[1]}</p><button class="boton claro" data-a="escReintentar">Probar otra vez</button></div>`

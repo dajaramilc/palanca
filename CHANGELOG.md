@@ -32,6 +32,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ### Fixed
 
+- Escaneo corporal: la cámara ya no se queda en negro en iPhone y los botones se leen en los temas oscuros.
 - La racha mostraba 0 el último día en que todavía se podía salvar: el día en curso ya no cuenta como descanso hasta que termina.
 
 ### Changed

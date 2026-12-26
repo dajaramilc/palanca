@@ -25,8 +25,8 @@
 .esc-barra h1 span { display: block; font-size: 14px; font-weight: 600; color: #d5cdec; font-stretch: 100%; margin-top: 2px; }
 .esc-escenario { position: relative; min-height: 0; border-radius: var(--radio); overflow: hidden; background: #070512; perspective: 1000px; }
 .esc-escenario #esc-giro { position: absolute; inset: 0; }
-.esc-escenario :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.esc-escenario video.espejo { transform: scaleX(-1); }
+.esc-escenario :is(video, canvas, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.esc-escenario .espejo { transform: scaleX(-1); }
 .esc-escenario [hidden] { display: none; }
 .esc-silueta { position: absolute; inset: 9% 0 13%; pointer-events: none; }
 .esc-silueta .esc-figura { width: 100%; height: 100%; fill: rgb(255 255 255 / .06); stroke-width: 2.5; filter: drop-shadow(0 0 3px rgb(7 5 18 / .9)); transition: stroke .3s, fill .3s; }
@@ -36,7 +36,7 @@
 .esc-falla { position: absolute; inset: 0; display: grid; align-content: center; gap: 14px; padding: 24px; text-align: center; overflow-y: auto; }
 .esc-mandos { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .esc-mandos .boton { flex: 1 1 140px; width: auto; padding-inline: 10px; font-size: 16px; white-space: nowrap; }
-.esc-mandos .boton.claro, .esc-falla .boton.claro { background: linear-gradient(180deg, rgb(var(--capa-luz)), #ebe8f8); }
+.esc-mandos .boton.claro, .esc-falla .boton.claro { background: linear-gradient(180deg, #fff, #ebe8f8); color: #5420b8; }
 .esc-mandos .boton[aria-pressed='true'] { background: #fff; color: #a8243a; }
 .esc-mandos .enlace { color: #d3bfff; flex-basis: 100%; justify-content: center; }
 .esc-aviso { flex-basis: 100%; text-align: center; font-weight: 600; }
