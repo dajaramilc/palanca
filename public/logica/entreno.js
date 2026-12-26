@@ -1,6 +1,6 @@
 // Entreno en curso: qué serie sigue, descansos, superseries, intervalos y cierre. Sin pantalla, para poder probarlo.
 import { EJ } from '../datos/datos.js';
-import { sugerir, vale, ascensos, marcasNuevas, media, clave, totales, historial } from './logica.js';
+import { seriesParaSubir, sugerir, vale, ascensos, marcasNuevas, media, clave, totales, historial } from './logica.js';
 import { calentamiento, disponibles, tipoQueToca } from './plan.js';
 import { fuerza, rangoDe } from './rangos.js';
 
@@ -90,7 +90,7 @@ export function mover(a, i, paso) {
   [a.items[i], a.items[k]] = [a.items[k], a.items[i]]; juntar(a); seguir(a, actual);
   if (origen) a.pausa.de[0] = a.items.indexOf(origen);
 }
-export function agregar(estado, a, ej) { a.items.push(armar(estado, { ej, series: 3, descanso: 90 })); }
+export function agregar(estado, a, ej) { a.items.push(armar(estado, { ej, series: seriesParaSubir(estado.perfil), descanso: 90 })); }
 export function quitar(a, i) {
   const actual = a.items[a.i]?.ej, [fuera] = a.items.splice(i, 1);
   if (a.pausa) a.pausa = null;

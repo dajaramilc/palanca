@@ -91,3 +91,17 @@ test('marcas y recuperación', () => {
   const recien = L.recuperacion({ ...e, sesiones: [ses(MIE - 36e5, { dom: [6, 8] })] }, MIE), luego = L.recuperacion(e, MIE);
   assert.ok(recien.dorsal < 0.4 && luego.dorsal > 0.85 && recien.cuadriceps === 1);
 });
+test('series según los días: 5 o 6 días van con 2 y nunca pasan de 3; con menos días hay más', () => {
+  const lista = (perfil, plan) => { const e = base(perfil, plan && { plan: { ...L.estadoInicial().plan, ...plan } }); return P.semana(e.perfil).flatMap((d) => P.entrenoDe(e, d).items); };
+  for (const modo of ['gym', 'calistenia']) for (const objetivo of ['fuerza', 'musculo', 'habilidades']) for (const dias of [2, 3, 4, 5, 6]) {
+    const p = { modo, objetivo, dias, equipo: EQUIPO_DE.gimnasio, lugar: 'gimnasio' }, tope = dias >= 5 ? 3 : dias === 4 ? 4 : 6;
+    const s = lista(p).filter((i) => !EJ[i.ej].habilidad).map((i) => i.series);
+    if (dias >= 5) assert.ok(s.every((n) => n === 2), `${modo} ${objetivo} ${dias}: ${s}`); else assert.ok(s.every((n) => n >= 3), `${modo} ${objetivo} ${dias}: ${s}`);
+    const cargado = lista({ ...p, prioridad: ['pecho', 'dorsal', 'cuadriceps'] }, { extra: { pecho: 2, piernas: 2 } }); assert.ok(cargado.every((i) => i.series <= tope), `${modo} ${dias}`);
+    const suave = lista(p, { descarga: true }); assert.ok(suave.reduce((t, i) => t + i.series, 0) < lista(p).reduce((t, i) => t + i.series, 0)); assert.ok(suave.every((i) => i.series >= 1));
+  }
+  // Con 2 series completas también se avanza si el plan pide 2
+  const e = base({ dias: 6 }, { sesiones: [ses(MIE - DIA, { dom: [2, 12] })] });
+  assert.equal(L.sugerir(e, 'dom').subir, true); assert.equal(L.ascensos(e, e.sesiones[0].items)[0].a, 4);
+  e.perfil.dias = 4; assert.ok(!L.sugerir(e, 'dom').subir); assert.deepEqual(L.ascensos(e, e.sesiones[0].items), []);
+});

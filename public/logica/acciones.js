@@ -1,7 +1,7 @@
 // Lo que el coach puede cambiar en la app. La IA solo propone { accion, valor, ej }: aquí se revisa y se aplica. Sin pantalla.
 import { EJ, FAMILIAS, MUSCULOS, ZONAS, EQUIPO, LUGARES } from '../datos/datos.js';
 import { PROGRAMAS } from '../datos/programas.js';
-import { clave } from './logica.js';
+import { clave, seriesParaSubir } from './logica.js';
 import { MODOS, TIPOS, PLANES, hoyDe, ponerModo, ponerPlan, programaDe, puede, tipoQueToca } from './plan.js';
 import * as E from './entreno.js';
 
@@ -109,7 +109,7 @@ function hacer(s, { accion, valor, ej }, entreno, ahora) {
       if (a) E.reemplazar(s, a, ej, valor); else editar((l) => l.map((i) => (i.ej === ej ? { ej: valor, series: i.series, descanso: i.descanso, ...(i.g && { g: i.g }) } : i)));
       return `${nombre(ej)} por ${minus(nombre(valor))}.`;
     }
-    case 'agregar_ejercicio': nuevo(valor); if (a) E.agregar(s, a, valor); else editar((l) => [...l, { ej: valor, series: 3, descanso: 90 }]); return `Sumé ${minus(nombre(valor))}.`;
+    case 'agregar_ejercicio': nuevo(valor); if (a) E.agregar(s, a, valor); else editar((l) => [...l, { ej: valor, series: seriesParaSubir(p), descanso: 90 }]); return `Sumé ${minus(nombre(valor))}.`;
     case 'quitar_ejercicio': {
       esta(valor); if (ids().length < 2) falla('Es el único ejercicio de hoy.');
       if (a) { if (E.hechas(a.items[donde(valor)])) falla(`Ya hiciste series de ${minus(nombre(valor))}.`); E.quitar(a, donde(valor)); } else editar((l) => l.filter((i) => i.ej !== valor));

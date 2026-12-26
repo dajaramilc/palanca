@@ -38,6 +38,7 @@
 .esc-mandos .boton { flex: 1 1 140px; width: auto; padding-inline: 10px; font-size: 16px; white-space: nowrap; }
 .esc-mandos .boton.claro, .esc-falla .boton.claro { background: linear-gradient(180deg, #fff, #ebe8f8); color: #5420b8; }
 .esc-mandos .boton[aria-pressed='true'] { background: #fff; color: #a8243a; }
+.esc-falla .enlace { color: #d3bfff; justify-content: center; }
 .esc-mandos .enlace { color: #d3bfff; flex-basis: 100%; justify-content: center; }
 .esc-aviso { flex-basis: 100%; text-align: center; font-weight: 600; }
 

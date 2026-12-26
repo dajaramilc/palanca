@@ -19,6 +19,13 @@ export const estadoInicial = () => ({
   ajustes: { sonido: true, voz: false, rpe: true, puntajes: true, compartir: false },
 });
 
+/* ---------- Series según los días ---------- */
+// Quien entrena más días hace menos series por ejercicio, para llegar recuperado: [lo normal, el máximo]
+export const seriesPorDias = (perfil) => (perfil?.dias >= 5 ? [2, 3] : perfil?.dias === 4 ? [3, 4] : [4, 6]);
+export const textoSeries = (perfil) => (perfil.dias >= 5 ? `Con ${perfil.dias} días por semana haces 2 series por ejercicio, 3 como máximo, para llegar recuperado al siguiente.` : perfil.dias === 4 || perfil.experiencia === 0 ? 'Haces unas 3 series por ejercicio. Con 5 o 6 días por semana serían 2, para recuperarte mejor.' : 'Con pocos días por semana haces 3 o 4 series por ejercicio. Si entrenas más días, bajan.');
+// Series que hay que completar para subir de peso o de escalón: 3, o 2 si su plan pide 2
+export const seriesParaSubir = (perfil) => Math.min(3, seriesPorDias(perfil)[0]);
+
 /* ---------- Fechas ---------- */
 export const clave = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const lunes = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -61,7 +68,7 @@ export function sugerir(estado, id, rango) {
   const kg = Math.max(0, ...ult.series.map((s) => s.kg || 0)) || null, minimo = Math.min(...ult.series.map((s) => s.r));
   const esfuerzo = media(ult.series.map((s) => s.rpe).filter(Boolean));
   const conPeso = e.peso || (kg && e.lastre && !e.lastre.ayuda);
-  if (ult.series.length >= 3 && minimo >= max) {
+  if (ult.series.length >= seriesParaSubir(estado.perfil) && minimo >= max) {
     if (conPeso) return { r: min, kg: (kg || 0) + 2.5, motivo: 'Completaste el rango: sube 2,5 kg' };
     return { r: max, kg, motivo: e.fam ? 'Rango completo: ya puedes subir de escalón' : 'Rango completo: baja más lento o busca una variante más difícil', subir: true };
   }
@@ -76,14 +83,14 @@ export function sugerir(estado, id, rango) {
   return { r: entre(minimo + paso, min, max), kg, motivo: hizo };
 }
 
-// Sube de escalón a quien completó el rango (3 series o más) y reconoce escalones ya superados
+// Sube de escalón a quien completó el rango en todas sus series y reconoce escalones ya superados
 export function ascensos(estado, items) {
   const cambios = {};
   for (const it of items) {
     const e = EJ[it.ej];
     if (!e?.fam) continue;
     const hechas = it.series.filter((s) => vale(s) && s.t !== 'd');
-    if (hechas.length < 3) continue;
+    if (hechas.length < seriesParaSubir(estado.perfil)) continue;
     const pasos = FAMILIAS[e.fam].pasos, actual = pasoActual(estado, e.fam);
     let nuevo = actual;
     if (hechas.every((s) => s.r >= e.max) && e.paso >= actual) nuevo = Math.min(e.paso + 1, pasos.length - 1);

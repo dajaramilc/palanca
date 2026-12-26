@@ -2,7 +2,7 @@
 import { FAMILIAS, EJ, MUSCULOS, necesita } from '../datos/datos.js';
 import { PROGRAMAS } from '../datos/programas.js';
 import { fuerza, puntosDe, pesoEn, GRUPOS, grupoDe } from './rangos.js';
-import { pasoActual, seriesPorMusculo, recuperacion, historial, inicioSemana, semanaAntes, entreFechas, clave, media, vale, enLista, DIA } from './logica.js';
+import { seriesPorDias, pasoActual, seriesPorMusculo, recuperacion, historial, inicioSemana, semanaAntes, entreFechas, clave, media, vale, enLista, DIA } from './logica.js';
 
 // Calistenia. Al final van los complementos del gimnasio: barra, paralelas, banco, cajón, rueda y lastre, sin máquinas.
 // Cada puesto es una lista: entra el primero que se pueda hacer y no quede grande
@@ -67,10 +67,11 @@ export function ejercicioDe(estado, fam) {
 }
 
 const volumen = (perfil, e, base = e.fam) => {
-  if (e.habilidad) return perfil.objetivo === 'habilidades' ? [5, 120] : [3, 120];
-  if (!base) return [3, e.unidad === 's' ? 60 : 75];
+  const [normal, tope] = seriesPorDias(perfil), resto = Math.min(3, normal);
+  if (e.habilidad) return perfil.objetivo === 'habilidades' ? [Math.min(5, tope), 120] : [resto, 120];
+  if (!base) return [resto, e.unidad === 's' ? 60 : 75];
   const [series, descanso] = { fuerza: [4, 150], musculo: [4, 90], habilidades: [3, 120] }[perfil.objetivo];
-  return [perfil.experiencia === 0 ? 3 : series, descanso];
+  return [Math.min(series, perfil.experiencia === 0 ? resto : normal), descanso];
 };
 const principal = (e) => Object.entries(e.musculos).sort((a, b) => b[1] - a[1])[0][0];
 
@@ -138,7 +139,7 @@ function itemsCalistenia(estado, dia) {
 }
 
 export function entrenoDe(estado, dia) {
-  const { perfil } = estado, [nombre] = GYM[dia] || DIAS[dia], items = GYM[dia] ? itemsGym(estado, GYM[dia]) : itemsCalistenia(estado, dia), ids = items.map((i) => i.ej);
+  const { perfil } = estado, [nombre] = GYM[dia] || DIAS[dia], items = GYM[dia] ? itemsGym(estado, GYM[dia]) : itemsCalistenia(estado, dia), ids = items.map((i) => i.ej), [normal, tope] = seriesPorDias(perfil);
 
   // Músculos prioritarios: una serie más donde ya se trabajan y un accesorio propio
   if (perfil.prioridad?.length) {
@@ -146,16 +147,19 @@ export function entrenoDe(estado, dia) {
     for (const m of perfil.prioridad) {
       const suyo = items.find((i) => EJ[i.ej].musculos[m] >= 0.6);
       if (!suyo) continue;
-      suyo.series = Math.min(6, suyo.series + 1); suyo.prioridad = m;
+      suyo.series = Math.min(tope, suyo.series + 1); suyo.prioridad = m;
       if (items.length < 8 && !items.some((i) => !EJ[i.ej].fam && EJ[i.ej].musculos[m] === 1)) {
         const a = accesorio(estado, m, ids, f);
-        if (a) { ids.push(a.id); items.push({ ej: a.id, series: 3, descanso: 75, prioridad: m }); }
+        if (a) { ids.push(a.id); items.push({ ej: a.id, series: Math.min(3, normal), descanso: 75, prioridad: m }); }
       }
     }
   }
   // Ajustes de la revisión semanal
-  for (const [g, n] of Object.entries(estado.plan?.extra || {})) { const i = items.find((x) => grupoDe(principal(EJ[x.ej])) === g); if (i) i.series = Math.min(6, Math.max(2, i.series + n)); }
-  if (estado.plan?.descarga) for (const i of items) i.series = Math.max(2, Math.round(i.series * 0.6));
+  for (const [g, n] of Object.entries(estado.plan?.extra || {})) {
+    const suyos = items.filter((x) => grupoDe(principal(EJ[x.ej])) === g), piso = Math.min(2, normal - 1);
+    for (let k = 0; k < Math.abs(n); k++) { const i = suyos.find((x) => (n > 0 ? x.series < tope : x.series > piso)); if (i) i.series += Math.sign(n); }
+  }
+  if (estado.plan?.descarga) for (const i of items) i.series = Math.max(1, Math.round(i.series * 0.6));
   return { dia, nombre, items };
 }
 
@@ -261,7 +265,7 @@ export function hoyDe(estado, ahora = Date.now()) {
   if (propio) { base.posicion = ((estado.ciclo || 0) % ciclo.length) + 1; base.de = ciclo.length; }
   let items = (h.ajuste?.items || base.items).filter((i) => EJ[i.ej]);
   items = items.map((i) => (EJ[h.cambios?.[i.ej]] ? { series: i.series, descanso: i.descanso, ...(i.g && { g: i.g }), ej: h.cambios[i.ej], antes: i.ej } : i)).filter((i, n, l) => l.findIndex((x) => x.ej === i.ej) === n);
-  if (h.energia === 'baja') items = items.map((i) => ({ ...i, series: Math.max(Math.min(2, i.series), i.series - 1) }));
+  if (h.energia === 'baja') items = items.map((i) => ({ ...i, series: Math.max(1, i.series - 1) }));
   const limite = h.minutos ?? (base.programa ? 0 : tiempo);
   return { ...base, tipo, toca, items: recortar(items, limite), motivo: h.ajuste?.motivo, energia: h.energia, limite };
 }
@@ -353,7 +357,7 @@ export function revisar(estado, ahora = Date.now()) {
   const todos = Object.values(cambio).flat(), caen = todos.filter((c) => c < -1).length;
   if (seguidas >= 8 || (seguidas >= 4 && (rpe >= 8.8 || (todos.length >= 3 && caen >= todos.length / 2)))) {
     r.descarga = true;
-    r.motivos.push(`Llevas ${seguidas} semanas seguidas${rpe >= 8.8 ? ' y tus series se sienten muy duras' : caen >= 2 ? ' y rendiste menos en varios ejercicios' : ''}. Esta va suave: cerca de 6 de cada 10 series, con la misma técnica.`);
+    r.motivos.push(`Llevas ${seguidas} semanas seguidas${rpe >= 8.8 ? ' y tus series se sienten muy duras' : caen >= 2 ? ' y rendiste menos en varios ejercicios' : ''}. Esta va suave: menos series, con la misma técnica.`);
     return r;
   }
   // Con menos días de fuerza se buscan menos series

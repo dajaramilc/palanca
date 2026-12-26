@@ -2,8 +2,9 @@
 const UNA_HORA = 3600e3;
 
 export const instalada = typeof window !== 'undefined'
-  && Boolean(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true);
+  && Boolean(window.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true);
 
+export const esAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 export const esIphone = typeof navigator !== 'undefined' && /iPhone|iPod/i.test(navigator.userAgent);
 
 // Registra sw.js fuera de localhost y avisa cuando hay una versión lista para activar.

@@ -25,11 +25,11 @@ import { saludar } from './vistas/bienvenida.js';
 if (S.ajustes.movimiento === 'suave') document.documentElement.dataset.movimiento = 'suave';
 if (S.perfil && S.plan.semana !== inicioSemana(Date.now())) { S.plan = revisar(S); guardar(); }
 // Los atajos del icono abren una pantalla concreta: ?ir=entreno, comida o progreso
-const pedida = new URLSearchParams(location.search).get('ir'), atajo = { entreno: 'hoy', comida: 'comida', progreso: 'progreso' }[pedida];
+const pedida = new URLSearchParams(location.search).get('ir'), atajo = { entreno: 'hoy', comida: 'comida', progreso: 'progreso', escaneo: 'escaneo' }[pedida];
 const pide = pedirCuenta();
-ir(pide ? 'entrada' : !S.perfil ? 'inicio' : S.activa ? 'entreno' : atajo || 'hoy', null, S.perfil && !S.activa ? null : 'cuelga');
+ir(pide ? 'entrada' : !S.perfil ? 'inicio' : S.activa && pedida !== 'escaneo' ? 'entreno' : atajo || 'hoy', null, S.perfil && !S.activa ? null : 'cuelga');
 if (pedida) history.replaceState(null, '', location.pathname);
-if (!pide) saludar();
+if (!pide && pedida !== 'escaneo') saludar();
 instalar(avisar);
 iniciarAvisos(iniciarCuenta());
 navigator.storage?.persist?.();

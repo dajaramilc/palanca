@@ -19,7 +19,7 @@ test('gym: con 2 a 6 días, todo el plan es de pesas y cada ejercicio existe y t
   }
 });
 test('gym: los básicos llevan las series del objetivo y los complementos 3', () => {
-  const t = P.entrenoDe(base(), 'gymTorsoA').items;
+  const t = P.entrenoDe(base({ dias: 3 }), 'gymTorsoA').items;
   assert.deepEqual([t[0].ej, t[0].series, t[0].descanso], ['banca', 4, 150]); assert.equal(t.at(-1).series, 3);
   assert.equal(P.entrenoDe(base({ experiencia: 0 }), 'gymTorsoA').items[0].ej, 'press-pecho-maquina');
 });

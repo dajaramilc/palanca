@@ -5,6 +5,7 @@ import { icono, anillo } from '../nucleo/dibujos.js';
 import { elegirFotos, reducir, enBase64, guardarFoto, foto as leerGuardada, urlDe, borrarFoto } from '../nucleo/fotos.js';
 import { prepararSonido, sonar, hablar, despierta } from '../nucleo/tiempo.js';
 import { PESO_MB, descargado, cargar, modoVideo, leerVideo, leerFoto, escalar, taparCara, liberar } from '../nucleo/vision.js';
+import { esAndroid } from '../nucleo/instalar.js';
 import { MUSCULOS } from '../datos/datos.js';
 import { clave } from '../logica/logica.js';
 import { VISTAS, EDAD_ESCANEO, GRUPOS_IA, CIFRAS, edadDe, revisar, movido, medir, margen, cifra, comparar, resumen } from '../logica/escaneo.js';
@@ -26,8 +27,12 @@ const FIGURA = {
 const figura = (vista) => `<svg class="esc-figura" viewBox="0 0 200 500" aria-hidden="true">${FIGURA[vista]}</svg>`;
 
 /* ---------- Antes de empezar ---------- */
+// Al recargar para pedir otra vez la cámara se conserva la forma de medir que había elegido
+function volver() {
+  try { const m = sessionStorage.getItem('palanca.escaneo'); sessionStorage.removeItem('palanca.escaneo'); return m === 'ia' ? 'ia' : 'local'; } catch { return 'local'; }
+}
 const nuevo = () => ({
-  fase: 'intro', vista: 'frente', fotos: {}, modo: 'local', altura: String(S.perfil.altura || ''), peso: S.peso.length ? num(S.peso.at(-1).kg, 1) : '', codigo: '',
+  fase: 'intro', vista: 'frente', fotos: {}, modo: volver(), altura: String(S.perfil.altura || ''), peso: S.peso.length ? num(S.peso.at(-1).kg, 1) : '', codigo: '',
   cara: 'user', voz: true, guia: '', cuenta: '', temporizador: 0,
 });
 let bajado = true; // hasta saber si el medidor ya está en el teléfono, no se avisa
@@ -74,18 +79,23 @@ function apagar() {
   flujo.getTracks().forEach((t) => t.stop()); flujo = null; despierta(false);
 }
 const FALLAS = {
-  NotAllowedError: ['La cámara está bloqueada', 'En tu iPhone abre Ajustes, busca Safari, entra en Cámara y elige Permitir. Después vuelve y prueba otra vez. También puedes elegir las fotos de la galería.'],
+  negada: ['Falta el permiso de la cámara', 'Sin él no puedo guiarte. Toca «Pedir permiso otra vez» y elige Permitir, o usa fotos de la galería.', 'Pedir permiso otra vez'],
+  bloqueada: ['La cámara está bloqueada', `${esAndroid ? 'Deja oprimido el icono de Palanca, abre la información de la app, entra en Permisos y activa la cámara.' : 'En tu iPhone abre Ajustes, busca Safari, entra en Cámara y elige Preguntar o Permitir.'} Después vuelve y prueba otra vez. También puedes usar fotos de la galería.`, 'Probar otra vez'],
   otra: ['No pude abrir la cámara', 'Puede que otra app la esté usando o que este equipo no tenga. Cierra las demás y prueba otra vez, o elige las fotos de la galería.'],
 };
+let negada = false; // ya dijo que no desde que abrió la app
 async function encender(f) {
-  const n = ++pedido; f.pidiendo = true;
+  const n = ++pedido, t0 = performance.now(); f.pidiendo = true;
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: f.cara, width: { ideal: 1920 }, height: { ideal: 1080 } } });
-    if (n !== pedido || !$('#vista #esc-video')) { f.pidiendo = false; return s.getTracks().forEach((t) => t.stop()); }
+    if (n !== pedido || !$('#vista #esc-video')) { if (n === pedido) f.pidiendo = false; return s.getTracks().forEach((t) => t.stop()); }
     flujo = s; despierta(true);
   } catch (e) {
     if (n !== pedido) return;
-    f.falla = e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'NotAllowedError' : 'otra';
+    // Un «no» al instante no lo dio la persona: ya estaba bloqueada, o el iPhone recuerda el «no» hasta recargar
+    const permiso = e.name === 'NotAllowedError' || e.name === 'SecurityError', alInstante = performance.now() - t0 < 500;
+    f.falla = !permiso ? 'otra' : alInstante && (esAndroid || !negada) ? 'bloqueada' : 'negada';
+    negada ||= permiso;
   }
   f.pidiendo = false; pintar();
 }
@@ -207,7 +217,7 @@ function camara(f) {
         <canvas id="esc-lienzo" data-k="lienzo" class="${f.cara === 'user' ? 'espejo' : ''}" aria-hidden="true" ${repaso || falla ? 'hidden' : ''}></canvas>
         ${repaso ? `<img data-k="foto" src="${x.url}" alt="Foto de ${NOMBRE[f.vista].toLowerCase()} que acabas de tomar">` : falla ? '' : `<div class="esc-silueta ${f.bien ? 'bien' : ''}" id="esc-silueta" data-k="silueta-${f.vista}">${figura(f.vista)}</div>`}
       </div>
-      ${repaso ? '' : falla ? `<div class="esc-falla" data-k="falla" role="alert"><h2>${falla[0]}</h2><p>${falla[1]}</p><button class="boton claro" data-a="escReintentar">Probar otra vez</button></div>`
+      ${repaso ? '' : falla ? `<div class="esc-falla" data-k="falla" role="alert"><h2>${falla[0]}</h2><p>${falla[1]}</p><button class="boton claro" data-a="escReintentar">${falla[2] || 'Probar otra vez'}</button><button class="enlace" data-a="escSalir">Volver</button></div>`
     : `<b class="esc-cuenta num" id="esc-cuenta" data-k="cuenta" aria-hidden="true">${f.cuenta}</b><p class="esc-guia" id="esc-guia" data-k="guia" role="status">${esc(f.guia || 'Abriendo la cámara')}</p>`}
     </div>
     ${repaso ? `<div class="esc-mandos" data-k="mandos-repaso"><p class="esc-aviso" role="status">${x.mirando ? 'Mirando la foto' : esc(x.aviso || 'Se ve bien.')}</p>
@@ -455,7 +465,15 @@ registrar({
     escSalir: () => { apagar(); liberar(); const f = ui.esc; olvidarFotos(); Object.assign(f, { fase: 'intro', vista: 'frente', fotos: {}, actual: null, listo: false, falla: '' }); pintar(); },
     escVoz: () => { ui.esc.voz = !ui.esc.voz; if (!ui.esc.voz) window.speechSynthesis?.cancel(); pintar(); },
     escGirar: () => { const f = ui.esc; apagar(); f.cara = f.cara === 'user' ? 'environment' : 'user'; f.falla = ''; f.guia = ''; voltear('#esc-giro', pintar, 'Y', 1); },
-    escReintentar: () => { ui.esc.falla = ''; pintar(); },
+    escReintentar: () => {
+      const f = ui.esc;
+      // El iPhone no vuelve a preguntar hasta recargar la página. Si ya hay fotos tomadas no se recarga, para no perderlas
+      if (f.falla !== 'otra' && !esAndroid && !Object.keys(f.fotos).length) {
+        try { sessionStorage.setItem('palanca.escaneo', f.modo); } catch { /* solo se pierde la forma de medir */ }
+        return location.replace('./?ir=escaneo');
+      }
+      f.falla = ''; pintar();
+    },
     escTemporizador: () => {
       const f = ui.esc;
       prepararSonido(); f.tomando = false;

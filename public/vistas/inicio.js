@@ -4,7 +4,7 @@ import { cuenta, bloqueEntrar, comprobando } from '../nucleo/cuenta.js';
 import { voltear, quieto } from '../nucleo/movimiento.js';
 import { icono, palanca, figuraEj } from '../nucleo/dibujos.js';
 import { FAMILIAS, EJ, EQUIPO, EQUIPO_DE, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
-import { aMinutos, enLista, enMinutos, inicioSemana, sugerir } from '../logica/logica.js';
+import { textoSeries, aMinutos, enLista, enMinutos, inicioSemana, sugerir } from '../logica/logica.js';
 import { BASE, MODOS, PLANES, TIPOS, tiposDe, entrenoDe, hoyDe, minutos, semana } from '../logica/plan.js';
 
 const ANIO = new Date().getFullYear(), EDAD_MINIMA = 14, MAXIMO = 3;
@@ -12,9 +12,9 @@ const ANIO = new Date().getFullYear(), EDAD_MINIMA = 14, MAXIMO = 3;
 const BASICAS = ['flexion', 'dominada', 'fondo', 'pino', 'pierna', 'core', 'remo'];
 const HABILIDADES = Object.keys(FAMILIAS).filter((f) => FAMILIAS[f].habilidad);
 const OBJETIVOS = {
-  fuerza: ['Fuerza', '4 series y 2 min 30 s de descanso. Subes de escalón cuando completas el rango.'],
-  musculo: ['Músculo', '4 series y 90 s de descanso. En el gimnasio suma hasta 3 complementos.'],
-  habilidades: ['Habilidades', 'Tus habilidades meta con 5 series. El resto del entreno, con 3.'],
+  fuerza: ['Fuerza', 'Descansos de 2 min 30 s. Subes de escalón cuando completas el rango.'],
+  musculo: ['Músculo', 'Descansos de 90 s. En el gimnasio suma hasta 3 complementos.'],
+  habilidades: ['Habilidades', 'Más series en tus habilidades meta que en el resto del entreno.'],
 };
 const EXPERIENCIA = ['Empiezo', 'Unos meses', 'Más de un año', 'Más de tres años'];
 const DURACIONES = [[0, 'Sin límite'], [30, '30 min'], [45, '45 min'], [60, '60 min']];
@@ -99,7 +99,7 @@ function pasoDatos(a, r) {
 }
 
 function pasoObjetivo(a) {
-  return `<section class="placa densa" data-k="objetivos"><p class="tenue">Elige uno. Cambia cuántas series haces y cuánto descansas. Lo puedes cambiar luego en tu perfil.</p>
+  return `<section class="placa densa" data-k="objetivos"><p class="tenue">Elige uno. Cambia los ejercicios, las series y cuánto descansas. Lo puedes cambiar luego en tu perfil.</p>
     <div class="pila" role="group" aria-label="Objetivo">${Object.entries(OBJETIVOS).filter(([k]) => a.modo !== 'gym' || k !== 'habilidades').map(([k, [t, f]]) => eleccion('altaObjetivo', k, t, f, a.objetivo === k)).join('')}</div></section>`;
 }
 
@@ -126,7 +126,7 @@ function pasoSemana(a) {
     <section class="placa" data-k="duracion"><h2>Cuánto tiempo tienes</h2><div class="segmentos" style="--n:4;--i:${DURACIONES.findIndex(([m]) => m === a.duracion)}" role="group" aria-label="Duración del entreno">${DURACIONES.map(([m, t]) => `<button type="button" data-a="altaDuracion" data-x="${m}" aria-pressed="${a.duracion === m}">${t}</button>`).join('')}</div>
       <p class="tenue">Si no cabe, quito series y luego ejercicios del final.</p></section>
     <section class="placa densa" data-k="experiencia"><h2>Cuánto llevas entrenando</h2><div class="segmentos" style="--n:4;--i:${a.experiencia}" role="group" aria-label="Experiencia">${EXPERIENCIA.map((t, i) => `<button type="button" data-a="altaExperiencia" data-x="${i}" aria-pressed="${a.experiencia === i}">${t}</button>`).join('')}</div>
-      <p class="tenue">${a.experiencia === 0 ? 'Empiezas con 3 series por ejercicio y subes con calma.' : 'El plan usa las series de tu objetivo.'}</p></section>`;
+      <p class="tenue">${textoSeries(a)}</p></section>`;
 }
 
 // Una palanca a la vez. El riel es un deslizador transparente encima del dibujo: lo que se ve es el disco rodando

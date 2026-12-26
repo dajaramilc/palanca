@@ -32,11 +32,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ### Fixed
 
+- Si niegas el permiso de la cámara, el escaneo y el código de barras dejan volver o pedirlo otra vez.
 - Escaneo corporal: la cámara ya no se queda en negro en iPhone y los botones se leen en los temas oscuros.
 - La racha mostraba 0 el último día en que todavía se podía salvar: el día en curso ya no cuenta como descanso hasta que termina.
 
 ### Changed
 
+- Las series dependen de los días por semana: 2 por ejercicio y 3 como máximo con 5 o 6 días, 3 con 4 días, y 3 o 4 con 2 o 3 días. Con 2 series completas también se sube de peso y de escalón.
+- En Android, la app instalada abre a pantalla completa.
 - La primera pantalla presenta la app y ofrece entrar con Google o seguir sin cuenta.
 - NVIDIA puede responder sola, sin llave de Gemini, y también respalda el escaneo.
 - Ajustes › Recordatorio pasa a llamarse Notificaciones. La descarga del calendario sigue como alternativa.

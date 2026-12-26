@@ -367,7 +367,7 @@ async function iniciarCamara() {
   } catch (e) {
     if (cam !== mia) return;
     pararCamara(); c.camara = 'fallo';
-    c.error = e.name === 'NotAllowedError' ? 'No diste permiso para usar la cámara. Actívalo en los ajustes del teléfono o escribe el número.' : 'No pude abrir la cámara. Escribe el número del código.';
+    c.error = e.name === 'NotAllowedError' ? 'No diste permiso para usar la cámara. Pídelo otra vez o escribe el número. Si no vuelve a preguntar, cierra Palanca del todo y ábrela de nuevo.' : 'No pude abrir la cámara. Escribe el número del código.';
     pintar();
   }
 }
@@ -419,7 +419,7 @@ function hojaCodigo() {
     <button class="boton" data-a="comCamino" data-x="etiqueta-codigo">${icono('foto')}Foto de la etiqueta</button><button class="boton claro" data-a="comEscribirEti">${icono('editar')}Escribir los valores</button><button class="enlace" data-a="comOtroCodigo">Probar con otro código</button></div>`;
   if (c.estado === 'error') return `<div class="nota pila" role="status"><p>${esc(c.error)}</p><button class="boton claro" data-a="comReintentarCodigo">${icono('girar')}Intentar otra vez</button><button class="enlace" data-a="comOtroCodigo">Probar con otro código</button></div>`;
   if (c.estado === 'listo') return `<p class="tenue chico">Open Food Facts lo escribe su comunidad: puede tener errores. Compáralo con el paquete.</p>${formularioEtiqueta()}`;
-  return `${c.error ? `<p class="nota" role="status">${esc(c.error)}</p>` : ''}${c.camara === 'fallo' ? '' : visor}${manual}`;
+  return `${c.error ? `<p class="nota" role="status">${esc(c.error)}</p>` : ''}${c.camara === 'fallo' ? `<button class="boton claro" data-k="otra-camara" data-a="comOtroCodigo">${icono('camara')}Abrir la cámara otra vez</button>` : visor}${manual}`;
 }
 
 /* ---------- Etiqueta: foto, formulario y alimento propio ---------- */

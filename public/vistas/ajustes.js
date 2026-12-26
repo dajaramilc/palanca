@@ -2,7 +2,7 @@
 import { S, ui, registrar, cabecera, pintar, guardar, poner, avisar, ir, abrir, volver, entregar, api, esc, num, plural, fecha, hayIA, avisoIA } from '../nucleo/nucleo.js';
 import { icono, figuraEj } from '../nucleo/dibujos.js';
 import { EJ, EQUIPO, FAMILIAS, LUGARES, MUSCULOS, ZONAS } from '../datos/datos.js';
-import { clave, estadoInicial } from '../logica/logica.js';
+import { clave, estadoInicial, textoSeries } from '../logica/logica.js';
 import { BASE, MODOS, PLANES, ponerModo, ponerPlan } from '../logica/plan.js';
 import { exportarCSV, importar } from '../logica/importar.js';
 import { leerMFP, nuevoDeMFP, textosDe } from '../logica/mfp.js';
@@ -13,9 +13,9 @@ import * as C from '../nucleo/cuenta.js';
 const ANIO = new Date().getFullYear(), EDAD_MINIMA = 14, MAXIMO = 3, LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const HABILIDADES = Object.keys(FAMILIAS).filter((f) => FAMILIAS[f].habilidad);
 const OBJETIVOS = {
-  fuerza: ['Fuerza', '4 series y 2 min 30 s de descanso. Subes de escalón cuando completas el rango.'],
-  musculo: ['Músculo', '4 series y 90 s de descanso. En el gimnasio suma hasta 3 complementos.'],
-  habilidades: ['Habilidades', 'Tus habilidades meta con 5 series. El resto del entreno, con 3.'],
+  fuerza: ['Fuerza', 'Descansos de 2 min 30 s. Subes de escalón cuando completas el rango.'],
+  musculo: ['Músculo', 'Descansos de 90 s. En el gimnasio suma hasta 3 complementos.'],
+  habilidades: ['Habilidades', 'Más series en tus habilidades meta que en el resto del entreno.'],
 };
 const EXPERIENCIA = ['Empiezo', 'Unos meses', 'Más de un año', 'Más de tres años'];
 const DURACIONES = [[0, 'Sin límite'], [30, '30 min'], [45, '45 min'], [60, '60 min']];
@@ -68,7 +68,7 @@ function plan() {
     <h3>Días por semana</h3><div class="segmentos" style="--n:5;--i:${(pf.dias || 3) - 2}" role="group" aria-label="Días por semana">${[2, 3, 4, 5, 6].map((n) => `<button type="button" data-a="ajDias" data-x="${n}" aria-pressed="${pf.dias === n}">${n}</button>`).join('')}</div>
     <h3>Duración</h3><div class="segmentos" style="--n:4;--i:${Math.max(0, DURACIONES.findIndex(([m]) => m === pf.duracion))}" role="group" aria-label="Duración del entreno">${DURACIONES.map(([m, t]) => `<button type="button" data-a="ajDuracion" data-x="${m}" aria-pressed="${pf.duracion === m}">${t}</button>`).join('')}</div>
     <h3>Experiencia</h3><div class="segmentos" style="--n:4;--i:${pf.experiencia || 0}" role="group" aria-label="Experiencia">${EXPERIENCIA.map((t, i) => `<button type="button" data-a="ajExperiencia" data-x="${i}" aria-pressed="${pf.experiencia === i}">${t}</button>`).join('')}</div>
-    <p class="tenue chico">${pf.experiencia === 0 ? 'Empiezas con 3 series por ejercicio y subes con calma.' : 'El plan usa las series de tu objetivo.'}</p>
+    <p class="tenue chico">${textoSeries(pf)}</p>
     <h3>${gym ? 'Qué hay en tu gimnasio' : 'Lugares y equipo'}</h3>${gym ? '' : `<div class="segmentos" style="--n:3;--i:${claves.indexOf(lugar)}" role="group" aria-label="Lugar que editas">${claves.map((k) => `<button type="button" data-a="ajLugarVer" data-x="${k}" aria-pressed="${k === lugar}">${LUGARES[k]}</button>`).join('')}</div>`}
     <div class="opciones" role="group" aria-label="Equipo en ${LUGARES[lugar].toLowerCase()}">${Object.entries(EQUIPO).map(([k, t]) => ficha('ajEquipo', k, t, equipo.includes(k))).join('')}</div>
     ${gym ? '' : ficha('ajPrincipal', lugar, pf.lugar === lugar ? 'Es donde más entreno' : 'Marcar como donde más entreno', pf.lugar === lugar)}
