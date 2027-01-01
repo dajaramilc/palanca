@@ -6,6 +6,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ### Added
 
+- Cada comida del día muestra cuánta proteína, carbohidratos y grasa le tocan.
 - El coach hace cambios en la app cuando se lo pides: modo, plan de la semana, tipo de hoy, días, tiempo, lugar, equipo, molestias, metas, programas y ejercicios, también a mitad de un entreno. Muestra lo que cambió y se puede deshacer.
 - El coach conoce los tipos de entreno y ya recibe los ejercicios de cardio y movilidad en modo gym.
 - Plan de toda la semana por tipo: fuerza, mixto, circuito, cardio o movilidad. Se elige al empezar, en Hoy o en Ajustes.
@@ -38,6 +39,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ### Changed
 
+- La meta de calorías separa el día a día de los entrenos y reparte mejor las macros: más proteína al mantener, grasa al 30 % (25 % al bajar) y menos carbohidratos de relleno. Quien ya tenía meta la conserva hasta guardarla de nuevo. Fuentes en `docs/nutricion.md`.
 - Las series dependen de los días por semana: 2 por ejercicio y 3 como máximo con 5 o 6 días, 3 con 4 días, y 3 o 4 con 2 o 3 días. Con 2 series completas también se sube de peso y de escalón.
 - En Android, la app instalada abre a pantalla completa.
 - La primera pantalla presenta la app y ofrece entrar con Google o seguir sin cuenta.

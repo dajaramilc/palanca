@@ -6,8 +6,11 @@ export const NUTRIENTES = ['kcal', 'p', 'c', 'g', 'fibra', 'azucar', 'saturada',
 // Cuánto puede fallar cada forma de registrar, en fracción
 export const MARGEN = { peso: 0.05, etiqueta: 0.1, codigo: 0.1, porcion: 0.15, receta: 0.15, rapido: 0.2, texto: 0.2, 'foto-texto': 0.2, foto: 0.3 };
 export const COMIDAS = [{ id: 'desayuno', nombre: 'Desayuno', parte: 0.25 }, { id: 'almuerzo', nombre: 'Almuerzo', parte: 0.35 }, { id: 'cena', nombre: 'Cena', parte: 0.25 }, { id: 'merienda', nombre: 'Meriendas', parte: 0.15 }];
-export const PROTEINA = { bajar: 2, mantener: 1.6, subir: 1.8 }; // g por kg si la persona no eligió
-const FACTORES = [1.2, 1.375, 1.55, 1.725, 1.9];
+export const PROTEINA = { bajar: 2, mantener: 1.8, subir: 1.8 }; // g por kg si la persona no eligió
+export const CALCULO = 2; // sube cuando cambia la forma de calcular la meta, para ofrecer revisarla
+// El día sin contar los entrenos: sentado, a ratos de pie, de pie casi siempre, trabajo físico
+const VIDA = [1.4, 1.5, 1.65, 1.85];
+const GRASA = { bajar: 0.25, mantener: 0.3, subir: 0.3 }; // parte de la energía
 const RITMOS = { bajar: [0.25, 1, 0.5], subir: [0.125, 0.5, 0.25], mantener: [0, 0, 0] };
 
 const entre = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -111,10 +114,32 @@ export function revisarEtiqueta(v) {
 }
 
 /* ---------- Metas ---------- */
-export function planInicial(perfil) {
-  const dias = perfil?.dias ?? 3;
+// Los planes viejos guardaban un solo nivel con los entrenos adentro: cuenta lo que pasaba de lo que daban los días
+export function vidaDe(plan, perfil) {
+  if (VIDA[plan?.vida]) return plan.vida;
+  const dias = perfil?.dias ?? 3, suya = dias < 1 ? 0 : dias < 3 ? 1 : dias < 6 ? 2 : 3;
+  return Number.isInteger(plan?.actividad) ? entre(plan.actividad - suya, 0, 3) : 0;
+}
+
+// Una hora de fuerza, con descansos, cuesta unas 5 veces el reposo: se suman 4 por kg y hora, promediadas en la semana
+const gastoEntreno = (perfil, kg) => (4 * kg * entre(perfil?.dias || 0, 0, 7) * ((perfil?.duracion || 60) / 60)) / 7;
+
+// La proteína y la grasa mínima van por peso, la grasa por energía y los carbohidratos son lo que queda.
+// Por encima de un índice de masa corporal de 27 solo cuenta una cuarta parte de cada kilo: la grasa de más no pide tanta proteína.
+export function repartir(kcal, { kg, cm, plan: P = {}, objetivo = P.objetivo }) {
+  const limite = 27 * (cm / 100) ** 2, ref = kg > limite ? limite + 0.25 * (kg - limite) : kg;
+  const porKg = P.dieta === 'proteina' ? 2.2 : entre(positivo(P.proteina) ? P.proteina : PROTEINA[objetivo] ?? PROTEINA.mantener, 1.6, 2.2);
+  const p = Math.round(porKg * ref);
+  const g = Math.round(Math.max(P.dieta === 'baja-carbo' ? (kcal * 0.8 - 4 * p) / 9 : (kcal * (GRASA[objetivo] ?? GRASA.mantener)) / 9, 0.7 * ref));
+  return { p, c: Math.max(0, Math.round((kcal - 4 * p - 9 * g) / 4)), g, fibra: Math.round((14 * kcal) / 1000), agua: Math.round((33 * kg) / 250) * 250, ref };
+}
+
+// Lo que le toca a una comida según su parte del día
+export const metaComida = (meta, parte) => Object.fromEntries(['kcal', 'p', 'c', 'g'].map((k) => [k, Math.round((meta?.[k] || 0) * (parte || 0))]));
+
+export function planInicial() {
   return {
-    objetivo: 'mantener', ritmo: 0.5, actividad: dias < 1 ? 0 : dias < 3 ? 1 : dias < 6 ? 2 : 3, proteina: PROTEINA.mantener,
+    objetivo: 'mantener', ritmo: 0.5, vida: 0, proteina: PROTEINA.mantener,
     dieta: 'normal', entreno: true, ajuste: true, ocultar: false, evita: [], comidas: COMIDAS.map((c) => ({ ...c })),
   };
 }
@@ -127,8 +152,8 @@ export function calcularMeta({ perfil, kg, plan, gasto, ahora = Date.now() } = {
   const P = { ...planInicial(perfil), proteina: null, ...plan }, avisos = [], sexo = perfil.sexo === 'm' ? 'm' : 'h';
   let objetivo = RITMOS[P.objetivo] ? P.objetivo : 'mantener';
   if (edad < 18 && objetivo !== 'mantener') { objetivo = 'mantener'; avisos.push('Eres menor de 18 años, así que la meta es para mantener. Para cambiar de peso, habla con un profesional.'); }
-  const basal = mifflin(sexo, kg, cm, edad), factor = FACTORES[P.actividad] ?? FACTORES[2];
-  const medido = gasto?.kcal >= 800 && gasto.kcal <= 8000, total = medido ? gasto.kcal : basal * factor;
+  const basal = mifflin(sexo, kg, cm, edad), factor = VIDA[vidaDe(plan, perfil)], entreno = gastoEntreno(perfil, kg);
+  const medido = gasto?.kcal >= 800 && gasto.kcal <= 8000, total = medido ? gasto.kcal : basal * factor + entreno;
   const [minimo, maximo, normalRitmo] = RITMOS[objetivo];
   const semana = entre(positivo(P.ritmo) ? P.ritmo : normalRitmo, minimo, maximo);
   let cambio = ((semana / 100) * kg * 7700) / 7;
@@ -137,16 +162,12 @@ export function calcularMeta({ perfil, kg, plan, gasto, ahora = Date.now() } = {
   let kcal = Math.round((total + (objetivo === 'bajar' ? -cambio : cambio)) / 10) * 10;
   const piso = Math.max(basal, sexo === 'h' ? 1500 : 1200);
   if (kcal < piso) { kcal = Math.ceil(piso / 10) * 10; avisos.push('Subí la meta hasta el mínimo recomendable: no conviene comer menos que eso.'); }
-  const m2 = (cm / 100) ** 2, ref = kg / m2 > 30 ? 25 * m2 : kg;
+  const { ref, ...macros } = repartir(kcal, { kg, cm, plan: P, objetivo });
   if (ref < kg) avisos.push('La proteína y la grasa salen de un peso de referencia según tu altura, no del peso total.');
-  const porKg = P.dieta === 'proteina' ? 2.2 : entre(positivo(P.proteina) ? P.proteina : PROTEINA[objetivo], 1.6, 2.2);
-  const p = Math.round(porKg * ref);
-  let g = P.dieta === 'baja-carbo' ? (kcal * 0.8 - 4 * p) / 9 : (kcal * 0.28) / 9;
-  g = Math.round(Math.max(g, 0.6 * ref));
-  const c = Math.max(0, Math.round((kcal - 4 * p - 9 * g) / 4));
+  if (objetivo === 'bajar' && total - kcal > 500) avisos.push('Con un déficit tan grande cuesta ganar músculo. Si es lo que buscas, baja más despacio.');
   return {
-    kcal, p, c, g, fibra: Math.round((14 * kcal) / 1000), agua: Math.round((33 * kg) / 250) * 250,
-    pasos: { basal: Math.round(basal), factor, gasto: Math.round(total), ajuste: Math.round(kcal - total), medido }, avisos,
+    kcal, ...macros,
+    pasos: { basal: Math.round(basal), factor, entreno: Math.round(entreno), gasto: Math.round(total), ajuste: Math.round(kcal - total) + 0, medido }, avisos,
   };
 }
 

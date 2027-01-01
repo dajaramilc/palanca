@@ -64,8 +64,8 @@ function calcular(b) {
   const n = S.nutricion;
   const m = N.calcularMeta({ perfil: { ...S.perfil, altura: +b.altura, nacimiento: +b.nacimiento }, kg: +b.peso, plan: b.plan, gasto: n.gasto });
   // Reabrir el plan no debe saltarse el límite del ajuste semanal.
-  if (!m.falta && n.meta?.t && !n.meta.manual && n.meta.t === n.gasto?.t && ['objetivo', 'ritmo', 'actividad', 'proteina', 'dieta'].every((k) => n.plan[k] === b.plan[k])) {
-    Object.assign(m, n.meta);
+  if (!m.falta && n.meta?.t && !n.meta.manual && n.meta.t === n.gasto?.t && ['objetivo', 'ritmo'].every((k) => n.plan[k] === b.plan[k])) {
+    Object.assign(m, n.meta, N.repartir(n.meta.kcal, { kg: +b.peso, cm: +b.altura, plan: b.plan }));
     m.pasos.ajuste = m.kcal - m.pasos.gasto;
     m.avisos.push('La meta conserva el último ajuste semanal.');
   }
@@ -75,6 +75,10 @@ const menor = (b) => +b.nacimiento > anio() - 18;
 const nutrientes = (m) => N.NUTRIENTES.slice(0, 5).map((k) => +m[k]);
 function borrador() {
   const n = S.nutricion, plan = structuredClone({ ...N.planInicial(S.perfil), ...n.plan });
+  if (n.plan?.vida === undefined) { // plan de antes: pasa a los valores de ahora
+    plan.vida = N.vidaDe(n.plan, S.perfil);
+    if (plan.objetivo === 'mantener' && plan.proteina === 1.6) plan.proteina = N.PROTEINA.mantener;
+  }
   const b = { plan, peso: S.peso.filter((p) => p.kg >= 25 && p.kg <= 350).sort((a, b) => a.t - b.t).at(-1)?.kg, altura: S.perfil.altura, nacimiento: S.perfil.nacimiento,
     evita: plan.evita.join(', '), manual: n.meta?.manual ? { ...n.meta } : null, partes: plan.comidas.map((c) => Math.round(c.parte * 100)) };
   if (menor(b)) { plan.objetivo = 'mantener'; b.manual = null; }
@@ -88,9 +92,9 @@ function resultado(b, m) {
   return `<div role="status">${macros(nutrientes(r), p.ocultar)}<p class="chico tenue">Fibra ${num(r.fibra)} g y agua ${num(r.agua)} ml</p></div>
     ${manual ? '<p class="nota">Usas los valores que escribiste para cada día.</p>' : `<button type="button" class="enlace toca" data-a="origenMeta" aria-expanded="${!!b.ver}">${icono('info')}De dónde sale</button>
     ${b.ver ? `<div class="nota pila chico" data-k="pasos"><p>La fórmula de Mifflin y St Jeor estima tu gasto en reposo${p.ocultar ? '' : ` en ${num(a.basal)} kcal`} según tu edad, sexo, estatura y peso.</p>
-    <p>${a.medido ? 'El gasto medido con tus comidas y pesajes reemplaza la estimación por actividad.' : `El factor de actividad es ${num(a.factor, 3)} e incluye tus entrenos.`}</p>
+    <p>${a.medido ? 'El gasto medido con tus comidas y pesajes reemplaza la estimación por actividad.' : `Tu día a día lo multiplica por ${num(a.factor, 2)}${p.ocultar ? ' y tus entrenos se suman aparte' : ` y tus entrenos suman ${num(a.entreno)} kcal diarias, promediadas en la semana`}.`}</p>
     ${p.ocultar ? '' : `<p>Gasto diario de ${num(a.gasto)} kcal. ${Math.abs(a.ajuste) >= 10 ? `Para tu objetivo se ${a.ajuste > 0 ? 'suman' : 'restan'} ${num(Math.abs(a.ajuste))} kcal.` : 'La meta coincide con ese gasto.'}</p>`}
-    <p>La proteína depende del peso. El reparto entre grasa y carbohidratos depende de la dieta.</p></div>` : ''}
+    <p>La proteína sale de tu peso, para cuidar el músculo. ${p.dieta === 'baja-carbo' ? 'Los carbohidratos se quedan en la quinta parte de la energía y la grasa completa el resto.' : `La grasa es el ${p.objetivo === 'bajar' ? 25 : 30} % de la energía, con un mínimo según tu peso, y los carbohidratos completan el resto.`}</p></div>` : ''}
     ${avisos.map((x) => `<p class="nota chico">${esc(x)}</p>`).join('')}`}`;
 }
 const interruptor = (k, titulo, activo) => `<label class="interruptor" data-k="${k}">${titulo}<input type="checkbox" name="${k}" data-c="planDieta" ${activo ? 'checked' : ''}><i></i></label>`;
@@ -110,7 +114,7 @@ function metas() {
       ${menor(b) ? '<p class="nota">Mientras creces, la meta es mantener tu peso. Si necesitas cambiarlo, busca orientación profesional.</p>' : b.manual ? '' : `
       ${opcion('objetivo', 'Cambio de peso', p.objetivo, { mantener: 'Mantener', bajar: 'Bajar', subir: 'Subir' }, 'planDieta')}
       ${p.objetivo === 'mantener' ? '' : campo('ritmo', 'Porcentaje del peso por semana', p.ritmo, 'cantidadPlan', `type="number" inputmode="decimal" required step="any" ${p.objetivo === 'bajar' ? 'min="0.25" max="1"' : 'min="0.125" max="0.5"'}`)}`}
-      ${b.manual ? '' : `${opcion('actividad', 'Actividad con entrenos', p.actividad, ['Muy poca', 'Ligera', 'Moderada', 'Alta', 'Muy alta'], 'planDieta')}
+      ${b.manual ? '' : `${opcion('vida', 'Tu día sin contar los entrenos', p.vida, ['Casi siempre sentado', 'A ratos de pie', 'De pie casi todo el día', 'Trabajo físico'], 'planDieta')}
       ${p.dieta === 'proteina' ? '<p class="nota">Esta dieta usa 2,2 g de proteína por kg.</p>' : campo('proteina', 'Proteína en g por kg (1,6 a 2,2)', p.proteina, 'cantidadPlan', 'type="number" inputmode="decimal" required step="any" min="1.6" max="2.2"')}`}
       ${opcion('dieta', 'Dieta', p.dieta, { normal: 'Variada', proteina: 'Alta en proteína', 'baja-carbo': 'Baja en carbohidratos', vegetariana: 'Vegetariana', vegana: 'Vegana' }, 'planDieta')}
       ${campo('evita', 'Qué evitas', b.evita, 'datoDieta', 'placeholder="Mariscos, maní"')}<p class="pista">Separa los alimentos con comas.</p>
@@ -128,7 +132,7 @@ function metas() {
 function cambiarPlan(v, el) {
   const b = ui.dieta.b, p = b.plan, k = el.name;
   if (k === 'manual') b.manual = v ? { ...calcular(b) } : null;
-  else p[k] = k === 'actividad' ? +v : v;
+  else p[k] = k === 'vida' ? +v : v;
   // Ocultar es cómo se ve, no cuánto se come: vale en toda la app sin esperar a guardar las metas.
   if (k === 'ocultar') { S.nutricion.plan.ocultar = v; guardar(); }
   if (k === 'objetivo') { p.proteina = N.PROTEINA[v]; p.ritmo = v === 'subir' ? 0.25 : 0.5; }
@@ -145,7 +149,7 @@ function guardarMetas() {
   p.comidas.forEach((c, i) => { c.nombre = c.nombre.trim(); c.parte = b.partes[i] / 100; });
   const { kcal, p: proteina, c, g, fibra, agua } = b.manual || m;
   S.nutricion.plan = p;
-  S.nutricion.meta = { kcal, p: proteina, c, g, fibra, agua, manual: !!b.manual, t: b.manual ? Date.now() : m.t || Date.now() };
+  S.nutricion.meta = { kcal, p: proteina, c, g, fibra, agua, manual: !!b.manual, calculo: N.CALCULO, t: b.manual ? Date.now() : m.t || Date.now() };
   ui.dieta.b = null; ui.dieta.ajuste = null; guarda(); avisar('Metas guardadas.');
 }
 
@@ -168,10 +172,10 @@ function decidirMeta(x) {
   if (x === 'si') {
     // La propuesta ya incluye el cambio de peso y el tope semanal. Solo falta repartirla.
     const b = borrador();
-    const { p, c, g, fibra, agua, falta } = N.calcularMeta({ perfil: S.perfil, kg: b.peso, plan: { ...b.plan, objetivo: 'mantener' }, gasto: { kcal: a.kcal } });
-    if (falta) return avisar(`Completa tu perfil: ${falta.join(', ')}.`);
+    if (b.falta.length) return avisar(`Completa tu perfil: ${b.falta.join(', ')}.`);
+    const { p, c, g, fibra, agua } = N.repartir(a.kcal, { kg: b.peso, cm: S.perfil.altura, plan: b.plan });
     n.gasto = { kcal: a.gasto, dias: a.dias, t };
-    n.meta = { kcal: a.kcal, p, c, g, fibra, agua, manual: false, t };
+    n.meta = { kcal: a.kcal, p, c, g, fibra, agua, manual: false, calculo: N.CALCULO, t };
     ui.dieta.b = null;
   }
   n.ajustes.push({ t, antes, despues: x === 'si' ? a.kcal : antes, motivo: x === 'si' ? a.motivo : 'Elegiste mantener tu meta.' });

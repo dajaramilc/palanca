@@ -107,6 +107,10 @@ function macros(r) {
     <details class="desplegable" data-k="mas"><summary>Fibra, azúcar, grasa saturada y sodio</summary><ul class="valores">${extra}</ul>${r.incompletos.length ? '<p class="tenue chico">Algunos alimentos no traen todos los datos, así que esos totales pueden ser mayores.</p>' : ''}</details></section>`;
 }
 
+// La meta guardada no cambia sola: se avisa y la persona decide
+const revisarMeta = () => `<section class="placa densa sin-meta" data-k="revisarmeta"><h2>Mejoré el cálculo de tu meta</h2><p>Ahora separa tu día a día de los entrenos y reparte mejor la proteína, los carbohidratos y la grasa. Tu meta sigue igual hasta que la guardes de nuevo.</p>
+    <button class="boton" data-a="dieta" data-x="metas">${icono('meta')}Revisar mi meta</button></section>`;
+
 function sinMeta() {
   const kg = [...(S.peso || [])].sort((a, b) => b.t - a.t)[0]?.kg, falta = N.calcularMeta({ perfil: S.perfil, kg, plan: S.nutricion.plan }).falta || [];
   const nombres = { peso: 'tu peso', altura: 'tu estatura', nacimiento: 'tu año de nacimiento' };
@@ -116,14 +120,14 @@ function sinMeta() {
 
 /* ---------- Comidas ---------- */
 function tarjeta(c, r) {
-  const items = c.registros.flatMap((reg) => (reg.items || []).map((it, i) => ({ reg, it, i }))), oc = ocultas(), meta = r.meta, kcal = c.v[0] ?? 0;
+  const items = c.registros.flatMap((reg) => (reg.items || []).map((it, i) => ({ reg, it, i }))), oc = ocultas(), meta = r.meta, kcal = c.v[0] ?? 0, toca = meta && c.parte ? N.metaComida(meta, c.parte) : null;
   if (!items.length) {
-    return `<section class="placa comida-vacia" data-k="c-${esc(c.id)}"><div><h2>${esc(c.nombre)}</h2><p class="tenue">${meta && c.parte ? (oc ? `Pensada para el ${Math.round(c.parte * 100)} % del día.` : `Pensada para unas ${num(Math.round(meta.kcal * c.parte))} kcal.`) : 'Sin registros todavía.'}</p></div>
+    return `<section class="placa comida-vacia" data-k="c-${esc(c.id)}"><div><h2>${esc(c.nombre)}</h2><p class="tenue">${meta && c.parte ? (oc ? `Pensada para el ${Math.round(c.parte * 100)} % del día.` : `Pensada para unas ${num(toca.kcal)} kcal.`) : 'Sin registros todavía.'}</p>${toca ? `<p class="tenue chico num">Proteína ${num(toca.p)} g, carbos ${num(toca.c)} g, grasa ${num(toca.g)} g</p>` : ''}</div>
       <button class="boton claro" data-a="registrar" data-x="${esc(c.id)}" aria-label="Agregar ${esc(al(c.id))}">${icono('mas')}Agregar</button></section>`;
   }
   const fotos = c.registros.filter((x) => x.foto), cifra = (it) => (it.v?.[0] === null || it.v?.[0] === undefined ? 'Sin dato' : oc ? (meta?.kcal ? porciento(it.v[0] / meta.kcal) : `${num(it.v[1] ?? 0)} g prot.`) : `${num(it.v[0])} kcal`);
   return `<section class="placa densa comida" data-k="c-${esc(c.id)}"><div class="fila"><div><h2>${esc(c.nombre)}</h2>${meta?.kcal ? `<p class="tenue chico num">${porciento(kcal / meta.kcal)} de tu meta del día</p>` : ''}</div>${oc ? '' : `<b class="kcal-comida num"><span data-cuenta>${num(kcal)}</span> kcal</b>`}</div>
-    <div class="tres num">${[['p', 'Proteína', 1], ['c', 'Carbos', 2], ['g', 'Grasa', 3]].map(([k, t, i]) => `<span class="m-${k}"><b>${c.v[i] === null ? 'Sin dato' : `${num(c.v[i])} g`}</b><small>${t}</small></span>`).join('')}</div>
+    <div class="tres num">${[['p', 'Proteína', 1], ['c', 'Carbos', 2], ['g', 'Grasa', 3]].map(([k, t, i]) => `<span class="m-${k}"><b>${c.v[i] === null ? 'Sin dato' : `${num(c.v[i])} g`}</b><small>${t}${toca ? ` de ${num(toca[k])}` : ''}</small></span>`).join('')}</div>
     ${fotos.length ? `<div class="fotos-fila">${fotos.map((x) => { const u = mini(x.foto); return `<button class="mini toca" data-a="comVerFoto" data-x="${x.id}" aria-label="Ver la foto de ${esc(c.nombre.toLowerCase())}">${u ? `<img src="${u}" alt="" width="56" height="56">` : icono('foto')}</button>`; }).join('')}</div>` : ''}
     <ul class="lista">${items.map(({ reg, it, i }) => `<li data-k="${reg.id}-${i}"><button class="item toca" data-a="comItem" data-x="${reg.id}:${i}"><span class="cuerpo-item"><b>${esc(it.nombre || 'Sin nombre')}</b><span class="tenue chico num">${[it.g > 0 && `${num(it.g)} g`, ORIGEN[it.origen]?.toLowerCase()].filter(Boolean).join(', ')}</span></span><span class="dato num">${cifra(it)}</span></button></li>`).join('')}</ul>
     <button class="boton claro" data-a="registrar" data-x="${esc(c.id)}" aria-label="Agregar ${esc(al(c.id))}">${icono('mas')}Agregar</button>
@@ -166,7 +170,7 @@ function html() {
   ultimo = r;
   const cab = cabecera('Nutrición', racha > 1 ? `${racha} días seguidos anotando` : '');
   if (!r) return `${cab}${semana(d)}<section class="placa densa" data-k="error"><h2>No pude calcular este día</h2><p>Tus registros siguen guardados en el teléfono. Intenta otra vez o cambia de día.</p><button class="boton claro" data-a="comReintentar">${icono('girar')}Intentar otra vez</button></section>`;
-  return `${cab}${semana(d)}${principal(r)}${r.meta ? '' : sinMeta()}${macros(r)}${r.comidas.map((c) => tarjeta(c, r)).join('')}${agua(d, r)}${ayuno()}${cierre(d, r)}${plan()}`;
+  return `${cab}${semana(d)}${principal(r)}${!r.meta ? sinMeta() : S.nutricion.meta?.kcal && !S.nutricion.meta.manual && S.nutricion.meta.calculo !== N.CALCULO ? revisarMeta() : ''}${macros(r)}${r.comidas.map((c) => tarjeta(c, r)).join('')}${agua(d, r)}${ayuno()}${cierre(d, r)}${plan()}`;
 }
 
 // Mientras corre un ayuno, el texto se refresca cada minuto

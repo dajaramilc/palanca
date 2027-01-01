@@ -60,16 +60,16 @@ test('sumar, rango y margen', () => {
 });
 
 test('meta: fórmula a mano', () => {
-  // Basal = 10·72 + 6,25·175 − 5·28 + 5 = 1678,75; × 1,55 = 2602 → 2600
-  const m = N.calcularMeta({ perfil, kg: 72, plan: { ...N.planInicial(perfil), actividad: 2 }, ahora: AHORA });
-  assert.equal(m.kcal, 2600); assert.equal(m.p, 115); assert.equal(m.g, 81); // 1,6·72 y 28 % de 2600 / 9
-  assert.equal(m.c, Math.round((2600 - 4 * 115 - 9 * 81) / 4));
-  assert.equal(m.fibra, 36); assert.equal(m.agua, 2500); assert.deepEqual(m.avisos, []);
-  assert.equal(m.pasos.basal, 1679); assert.equal(m.pasos.factor, 1.55); assert.equal(m.pasos.gasto, 2602); assert.equal(m.pasos.ajuste, -2);
-  // Bajar 0,5 %: 0,36 kg/semana · 7700 / 7 = 396 → 2602 − 396 = 2206 → 2210
-  const b = N.calcularMeta({ perfil, kg: 72, plan: { objetivo: 'bajar', ritmo: 0.5, actividad: 2 }, ahora: AHORA });
-  assert.equal(b.kcal, 2210); assert.equal(b.p, 144);
-  const carbo = N.calcularMeta({ perfil, kg: 72, plan: { dieta: 'baja-carbo', actividad: 2 }, ahora: AHORA });
+  // Basal = 10·72 + 6,25·175 − 5·28 + 5 = 1678,75; × 1,4 = 2350; 4 entrenos de una hora: 4·72·4 / 7 = 165 → 2515 → 2510
+  const m = N.calcularMeta({ perfil, kg: 72, plan: N.planInicial(perfil), ahora: AHORA });
+  assert.equal(m.kcal, 2510); assert.equal(m.p, 130); assert.equal(m.g, 84); // 1,8·72 y 30 % de 2510 / 9
+  assert.equal(m.c, Math.round((2510 - 4 * 130 - 9 * 84) / 4));
+  assert.equal(m.fibra, 35); assert.equal(m.agua, 2500); assert.deepEqual(m.avisos, []);
+  assert.equal(m.pasos.basal, 1679); assert.equal(m.pasos.factor, 1.4); assert.equal(m.pasos.entreno, 165); assert.equal(m.pasos.gasto, 2515); assert.equal(m.pasos.ajuste, -5);
+  // Bajar 0,5 %: 0,36 kg/semana · 7700 / 7 = 396 → 2515 − 396 = 2119 → 2120, con 25 % de grasa
+  const b = N.calcularMeta({ perfil, kg: 72, plan: { objetivo: 'bajar', ritmo: 0.5, vida: 0 }, ahora: AHORA });
+  assert.equal(b.kcal, 2120); assert.equal(b.p, 144); assert.equal(b.g, 59);
+  const carbo = N.calcularMeta({ perfil, kg: 72, plan: { dieta: 'baja-carbo' }, ahora: AHORA });
   assert.ok(Math.abs(carbo.c * 4 - 0.2 * carbo.kcal) < 8);
   assert.equal(N.calcularMeta({ perfil, kg: 72, gasto: { kcal: 3000 }, ahora: AHORA }).kcal, 3000);
 });
@@ -82,13 +82,37 @@ test('meta: faltantes, menores, pisos, obesidad y datos absurdos', () => {
   assert.equal(menor.pasos.ajuste, Math.round(menor.kcal - menor.pasos.gasto)); assert.ok(Math.abs(menor.pasos.ajuste) <= 5); assert.match(menor.avisos[0], /menor de 18/);
   const mujer = N.calcularMeta({ perfil: { sexo: 'm', altura: 150, nacimiento: 1960 }, kg: 45, plan: { objetivo: 'bajar', ritmo: 1, actividad: 0 }, ahora: AHORA });
   assert.equal(mujer.kcal, 1200); assert.ok(mujer.avisos.length);
-  // 130 kg y 1,70 m: el peso de referencia es 25·1,7² = 72,25
-  const grande = N.calcularMeta({ perfil: { ...perfil, altura: 170 }, kg: 130, plan: { actividad: 1, proteina: 2 }, ahora: AHORA });
-  assert.equal(grande.p, 144);
+  // 130 kg y 1,70 m: 27·1,7² = 78,03 y una cuarta parte de los 51,97 kg que pasan = 91,02
+  const grande = N.calcularMeta({ perfil: { ...perfil, altura: 170 }, kg: 130, plan: { proteina: 2 }, ahora: AHORA });
+  assert.equal(grande.p, 182);
   for (const plan of [{ objetivo: 'x', ritmo: NaN, actividad: 9, proteina: -1 }, { objetivo: 'subir', ritmo: 50, proteina: 50 }]) {
     const m = N.calcularMeta({ perfil, kg: 72, plan, ahora: AHORA });
     sinNaN(m); assert.ok(m.c >= 0 && m.p <= 2.2 * 72 + 1);
   }
+});
+
+test('meta: el reparto queda en rangos sanos y no da saltos', () => {
+  for (const sexo of ['h', 'm']) for (const altura of [155, 170, 185]) for (const dias of [0, 3, 6]) for (const objetivo of ['bajar', 'mantener', 'subir']) {
+    let antes = null;
+    const m2 = (altura / 100) ** 2; // de bajo peso a obesidad severa
+    for (let kg = Math.ceil(18 * m2); kg <= 40 * m2; kg++) {
+      const m = N.calcularMeta({ perfil: { ...perfil, sexo, altura, dias }, kg, plan: { objetivo }, ahora: AHORA }), de = `${sexo} ${altura} cm ${kg} kg ${dias} días ${objetivo}`;
+      assert.ok(Math.abs(4 * m.p + 4 * m.c + 9 * m.g - m.kcal) <= 6, de);
+      assert.ok(m.p * 4 / m.kcal >= 0.14 && m.p * 4 / m.kcal <= 0.4 && m.g * 9 / m.kcal >= 0.2 && m.g * 9 / m.kcal <= 0.35 && m.c >= 100, `${de}: ${m.p}/${m.c}/${m.g}`);
+      if (antes) assert.ok(Math.abs(m.p - antes.p) <= 3 && Math.abs(m.g - antes.g) <= 3, `${de}: un kilo más cambia ${antes.p}/${antes.g} a ${m.p}/${m.g}`);
+      antes = m;
+    }
+  }
+});
+
+test('meta: los entrenos cuentan por su tiempo, el plan viejo se traduce y cada comida lleva su parte', () => {
+  const gasto = (p, plan) => N.calcularMeta({ perfil: { ...perfil, ...p }, kg: 72, plan, ahora: AHORA }).pasos.gasto;
+  assert.equal(gasto({ dias: 6, duracion: 30 }), gasto({ dias: 3, duracion: 60 }));
+  assert.ok(gasto({ dias: 6 }) - gasto({ dias: 3 }) < 150);
+  assert.equal(N.vidaDe({ actividad: 2 }, { dias: 4 }), 0); assert.equal(N.vidaDe({ actividad: 4 }, { dias: 4 }), 2);
+  assert.equal(N.vidaDe({ actividad: 0 }, { dias: 4 }), 0); assert.equal(N.vidaDe({ vida: 3, actividad: 2 }, { dias: 4 }), 3); assert.equal(N.vidaDe(null, null), 0);
+  assert.deepEqual(N.metaComida({ kcal: 2000, p: 140, c: 220, g: 60 }, 0.25), { kcal: 500, p: 35, c: 55, g: 15 });
+  assert.deepEqual(N.metaComida(null, 0.25), { kcal: 0, p: 0, c: 0, g: 0 });
 });
 
 test('meta del día: el entreno sube y la semana suma igual', () => {
